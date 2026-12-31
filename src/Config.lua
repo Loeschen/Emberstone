@@ -59,6 +59,17 @@ Addon.Defaults = {
     sparkleQuestObjects           = false, -- Questobjekte (Soft Targeting)
     sparkleSkinning               = false, -- haeutbare Leichen (Soft Targeting)
     sparkleStyle                  = "gold", -- Leuchtfarbe: gold, green, arcane, white, violet
+    -- v1.14
+    sparkleChests                 = false, -- Truhen (Soft Targeting, Erkennung am Namen)
+    sparkleRareGlow               = true,  -- goldener Schein bei seltenen Kraeutern/Erzen
+    sparkleSkillGrey              = true,  -- grau, wenn die Berufsstufe zu niedrig ist
+    sparkleReachFlash             = true,  -- kurzer Lichtblitz, sobald in Reichweite
+    sparkleSound                  = false, -- leiser Ton, sobald in Reichweite
+    sparkleGatherFade             = true,  -- Leuchten blendet beim Sammeln aus
+
+    -- Haendler (seit v1.18, siehe features/Vendor.lua)
+    tokenConfirmEnabled           = false, -- Tausch gegen Marken automatisch bestaetigen
+    tokenConfirmLimit             = 25,    -- nur bis zu so vielen Marken je Kauf
 
     -- Gildenweite Levelup-Benachrichtigungen - urspruenglich das eigenstaendige Addon "GrindDing"
     guildDingEnabled              = true,
@@ -70,6 +81,44 @@ Addon.Defaults = {
     guildDingAutoGZGuildRandom    = false, -- zufaellige Variante aus dem Gildenchat-Pool statt des einzelnen festen Texts
     guildDingAutoGZWhisperRandom  = false, -- zufaellige Variante aus dem Fluester-Pool statt des einzelnen festen Texts
 }
+
+-- Felder, in denen Emberstone Listen speichert
+local TABLE_FIELDS = {
+    "guildDingIgnoreList", "guildDingLog", "guildLevels", "guildLevelsByGuild",
+    "guildDingAutoGZGuildPool", "guildDingAutoGZWhisperPool", "sparkleSaved", "afkTextPool",
+    "windowPos", -- Lage des Fensters (seit v1.19)
+}
+
+-- Bringt gespeicherte Werte in Ordnung, die eine sehr alte Version, ein
+-- Vorgaenger-Addon oder ein Absturz beim Speichern in falscher Form
+-- hinterlassen hat. Passende Werte bleiben unveraendert, fehlende setzt
+-- OnInitialize danach auf den Standard.
+function Addon:RepairSavedData()
+    for key, default in pairs(self.Defaults) do
+        local value = EmberstoneCommon[key]
+        if value ~= nil and type(value) ~= type(default) then
+            if type(default) == "boolean" and type(value) == "number" then
+                EmberstoneCommon[key] = value ~= 0 -- alte Haken: 1 statt true
+            elseif type(default) == "number" then
+                EmberstoneCommon[key] = tonumber(value)
+            else
+                EmberstoneCommon[key] = nil
+            end
+        end
+    end
+    for _, key in ipairs(TABLE_FIELDS) do
+        if type(EmberstoneCommon[key]) ~= "table" then EmberstoneCommon[key] = nil end
+    end
+    for _, saved in ipairs({ EmberstoneCommon, EmberstoneCharacter }) do
+        if type(saved.totalScreenshots) ~= "number" then saved.totalScreenshots = nil end
+    end
+    -- Die Regler lassen nur 5 bis 60 Sekunden zu, ein Takt von 0 waere ein Fehler
+    local poll = EmberstoneCommon.guildDingPollInterval
+    if poll then EmberstoneCommon.guildDingPollInterval = math.min(60, math.max(5, poll)) end
+    -- Obergrenze beim Haendler: der Regler geht von 1 bis 100
+    local limit = EmberstoneCommon.tokenConfirmLimit
+    if limit then EmberstoneCommon.tokenConfirmLimit = math.min(100, math.max(1, math.floor(limit))) end
+end
 
 -- Account-weite Einstellungen
 function Addon:GetSetting(key)

@@ -1,77 +1,89 @@
+![Emberstone](bilder/titel.png)
+
 # Emberstone
 
-**Automatische Screenshots bei Meilensteinen und gildenweite Levelup-Glückwünsche (WoW Forever & Retail).**
-*Automatic milestone screenshots and guild-wide level-up congratulations (WoW Forever & Retail).*
+**Automatische Screenshots, Glückwünsche für die Gilde und leuchtende Kräuter, für World of Warcraft: Forever und Retail.**
+*Automatic screenshots, guild congratulations and glowing herbs, for World of Warcraft: Forever and Retail.*
 
-> Version **1.13**. Fehler bitte über die [Issues](../../issues) melden. / Please report bugs via [Issues](../../issues).
+[Herunterladen / Download](../../releases/latest) · [Was ist neu / Changelog](CHANGELOG.md) · [Fehler melden / Report a bug](../../issues) · [English](#english)
 
----
+> Version **1.19**. Die Bilder vom Fenster zeigen erfundene Beispieldaten. / The window pictures show made-up sample data.
 
-## Deutsch
+![Eine Blume glitzert grün im Wald](bilder/glitzern-im-spiel-1.jpg)
 
-### Funktionen
+## Was es kann
 
-- **Screenshots bei Meilensteinen:** Erfolge, Bosse, abgeschlossene Tiefen (Delves), Levelaufstiege, Mythic+ und neue Mythic+-Rekorde, seltene Gegner und Weltbosse, gewonnene Arenen und Schlachtfelder. Jedes Ereignis einzeln ein- und ausschaltbar, mit einstellbarer Verzögerung.
-- **Gilden-Glückwünsche:** Wenn ein Gildenmitglied aufsteigt, kann Emberstone automatisch gratulieren. Die Sprüche kommen zufällig aus einer eigenen, bearbeitbaren Liste.
-- **Eigener AFK-Text (neu in 1.11):** Statt „AFK“ bekommen Leute, die dich anflüstern, einen zufälligen Spruch aus deiner Liste, z. B. „Ich nehme meine jährliche Dusche zu mir“. Standardmäßig aus.
-- **Minimap-Symbol (neu in 1.12):** Linksklick öffnet die Einstellungen, Rechtsklick zeigt eine Test-Benachrichtigung, Ziehen verschiebt das Symbol am Rand der Minimap. Ausblendbar unter Optionen → Sonstiges („Minimap-Symbol anzeigen“) oder per Befehl. Emberstone steht außerdem im Addon-Menü an der Minimap.
-- **Glitzern (neu in 1.13):** Optionen → Emberstone → Glitzern.
-  - *Quest-Gegenstände und Beute glitzern* (ab Werk an): Dafür schaltet Emberstone die Umriss-Darstellung in den Grafikeinstellungen aus, sonst zeigt das Spiel den Glitzereffekt nicht. Deine vorherigen Werte werden gespeichert und beim Ausschalten wiederhergestellt. Im Kampf wird nichts geändert, sondern direkt danach. Je nach Client wirkt das Ausschalten unter Umständen erst nach einem Neustart des Spiels vollständig.
-  - *Kräuter*, *Erzadern* und *Questobjekte* (ab Werk aus, einzeln schaltbar): glitzern beim Näherkommen – schwach, solange sie noch nicht nutzbar sind (meist außer Reichweite), hell in Reichweite, grau, wenn deinem Charakter der Beruf fehlt. Ein großes, weich pulsierendes Leuchten am Objekt in einer von fünf Farben (Gold als Standard, Grün, Arkanblau, Weiß, Violett); Blizzards schwebendes Symbol wird dafür ausgeblendet (klappt das nicht, bleibt es sichtbar und das Leuchten erscheint darunter). Nutzt das Soft Targeting des Spiels und markiert daher immer nur ein Objekt gleichzeitig. Im Kampf aus.
-  - *Kürschnern* (ab Werk aus): Solange eine häutbare Leiche ausgewählt ist, pulsiert ein Krallen-Leuchten **neben deinem Charakter** (rechts von der Bildschirmmitte), nicht an der Leiche selbst – Leichen haben keine Namensplakette, ihre Lage auf dem Bildschirm ist für Addons nicht abfragbar. Das Spiel markiert häutbare Leichen außerdem selbst mit einem Krallen-Symbol. Nur häutbare Leichen (eine Leiche mit Beute zählt, sobald sie geplündert ist). Grau ohne Kürschnerei; „schwach“ bedeutet außer Reichweite oder Stufe zu niedrig.
-  - Ist *ForeverLootSparkles* oder *Lueur* geladen, schaltet Emberstone das Glitzern nicht ein, damit sich die Addons nicht gegenseitig die Einstellungen verstellen.
-  - Wichtig: Schalte das Glitzern **in Emberstone aus, bevor du Emberstone deinstallierst** – sonst bleiben die geänderten Grafik- und Zielauswahl-Einstellungen bestehen.
+![Übersicht](bilder/uebersicht.png)
 
-### Installation
+- **Screenshots von selbst:** bei Levelaufstiegen, Bossen, Erfolgen, seltenen Gegnern, Weltbossen und gewonnenen Kämpfen. Jedes Ereignis einzeln schaltbar.
+- **Glückwünsche:** Steigt jemand in der Gilde auf, siehst du eine kleine Meldung. Auf Wunsch gratuliert Emberstone im Gildenchat, mit einem zufälligen Spruch aus deiner eigenen Liste.
+- **AFK-Sprüche:** Wer dich anflüstert, bekommt statt „AFK“ zum Beispiel „Ich nehme meine jährliche Dusche zu mir“.
+- **Glitzern:** Quest-Gegenstände, Kräuter, Erze, Truhen und Questobjekte leuchten beim Näherkommen, in fünf Farben.
+- **Händler:** bestätigt auf Wunsch die Nachfrage beim Tausch gegen Marken, bis zu einer Obergrenze. Emberstone kauft nie von selbst.
 
-Den Ordner nach `World of Warcraft/_retail_/Interface/AddOns/` kopieren. **Der Ordner muss genau `Emberstone` heißen** – ein ZIP von GitHub heißt z. B. `Emberstone-v1.12` und muss umbenannt werden, sonst fehlt das Addon-Symbol in der Addon-Liste.
+![Meldung bei einem Levelaufstieg](bilder/meldung.png)
 
-### Befehle
+| | |
+|---|---|
+| ![Glitzern](bilder/glitzern.png) | ![Für die ganze Gilde](bilder/gilde.png) |
+| **Glitzern:** was leuchten soll und in welcher Farbe | **Gilde:** Meldungen und Glückwünsche |
 
-- `/emberstone` oder `/ding` öffnet die Einstellungen (im Kampf nicht möglich, dann erscheint ein Hinweis).
-- `/emberstone minimap` blendet das Minimap-Symbol ein oder aus; `/emberstone minimap on|show` bzw. `off|hide` setzt es gezielt.
-- `/emberstone afk on|off|edit|add|list|test` – eigener AFK-Text.
-- `/emberstone gzmsg …` – Glückwunsch-Sprüche.
-- `/emberstone test` – Test der Levelup-Benachrichtigung (nur bei dir sichtbar).
-- `/emberstone sparkle` – zeigt, welche Glitzer-Funktionen an sind; `/emberstone sparkle debug` zeigt, was Emberstone am gerade ausgewählten Objekt erkennt (für Fehlerberichte); `/emberstone sparkle retry` versucht erneut, Blizzards Symbol auszublenden; `/emberstone sparkle style gold|green|arcane|white|violet` (oder 1–5) wählt die Leuchtfarbe.
+![Dieselbe Blume aus der Sicht des Charakters](bilder/glitzern-im-spiel-2.jpg)
 
-### Hinweis zu WoW Forever (Beta)
+## Installation
 
-Im aktuellen Forever-Beta-Client lädt ein `/reload` manchmal den vorherigen Stand der gespeicherten Einstellungen. Das betrifft alle Addons. Zum Sichern der Einstellungen lieber ausloggen statt `/reload`.
+1. Unter [Releases](../../releases/latest) die Datei `Emberstone.zip` herunterladen.
+2. Den Ordner `Emberstone` nach `World of Warcraft/_forever_/Interface/AddOns/` entpacken, bei Retail nach `_retail_`.
+3. World of Warcraft neu starten und mit `/emberstone` öffnen.
+
+> **Wichtig:** Schalte das Glitzern in Emberstone aus, bevor du das AddOn löschst. Sonst bleiben die geänderten Grafik-Einstellungen bestehen.
+
+<details>
+<summary><b>Alle Befehle</b></summary>
+
+| Befehl | Wirkung |
+|---|---|
+| `/emberstone` oder `/ding` | Fenster öffnen und schließen |
+| `/emberstone minimap` | Symbol an der Minikarte ein- oder ausblenden |
+| `/emberstone afk on\|off\|edit\|add\|list\|test` | AFK-Sprüche |
+| `/emberstone gzmsg …` | Glückwünsche |
+| `/emberstone test` | Meldung ausprobieren, nur für dich sichtbar |
+| `/emberstone sparkle` | zeigt, was glitzert |
+| `/emberstone sparkle style gold\|green\|arcane\|white\|violet` | Leuchtfarbe |
+| `/emberstone sparkle debug` | Angaben für Fehlerberichte |
+
+</details>
+
+<details>
+<summary><b>Gut zu wissen beim Glitzern</b></summary>
+
+- Quest-Gegenstände glitzern ab Werk, alles andere schaltest du selbst ein.
+- Damit das Spiel das Glitzern zeigt, schaltet Emberstone die Umriss-Darstellung aus. Deine alten Werte kommen beim Ausschalten zurück.
+- Es leuchtet immer das eine Objekt vor dir, im Kampf gar nichts. Schwach heißt außer Reichweite, grau heißt Beruf oder Stufe fehlt.
+- Beim Kürschnern leuchtet es neben deinem Charakter, weil AddOns die Lage einer Leiche nicht kennen.
+- Ist *ForeverLootSparkles*, *Lueur* oder *NodeSight Sparkles* geladen, bleibt das Glitzern aus.
+
+</details>
 
 ---
 
 ## English
 
-### Features
+![Overview](bilder/overview-english.png)
 
-- **Milestone screenshots:** achievements, boss kills, completed delves, level-ups, Mythic+ runs and new Mythic+ records, rares and world bosses, arena and battleground wins. Each event can be toggled separately, with a configurable delay.
-- **Guild congratulations:** when a guild member levels up, Emberstone can congratulate them automatically with a random line from your own editable list.
-- **Custom AFK text (new in 1.11):** instead of "AFK", people who whisper you get a random line from your list. Off by default.
-- **Minimap button (new in 1.12):** left click opens the settings, right click shows a test notification, drag to move the button around the minimap. Can be hidden under Options → Miscellaneous ("Show minimap button") or with a command. Emberstone is also listed in the addon menu at the minimap.
-- **Sparkles (new in 1.13):** Options → Emberstone → Sparkles.
-  - *Quest items and loot sparkle* (on by default): for this, Emberstone turns off the outline display in the graphics settings, otherwise the game does not show the sparkle effect. Your previous values are saved and restored when you turn it off. Nothing is changed during combat, but right after. Depending on the client, turning it off may only take full effect after restarting the game.
-  - *Herbs*, *Ore veins* and *Quest objects* (off by default, separate switches): sparkle when you get close – faint while not yet usable (usually out of range), bright in range, grey if your character lacks the profession. A large, softly pulsing glow at the object in one of five colours (gold by default, green, arcane blue, white, violet); Blizzard's floating icon is hidden for this (if that does not work, it stays visible and the glow appears below it). Uses the game's soft targeting and therefore only marks one object at a time. Off during combat.
-  - *Skinning* (off by default): while a skinnable corpse is selected, a claw glow pulses **next to your character** (to the right of the screen centre), not on the corpse itself – corpses have no nameplate, so their position on screen is not available to addons. The game also marks skinnable corpses with its own claw icon. Only skinnable corpses (a corpse with loot counts once it has been looted). Grey without Skinning; "faint" means out of range or skill too low.
-  - If *ForeverLootSparkles* or *Lueur* is loaded, Emberstone does not turn on its sparkles, so the addons don't change each other's settings.
-  - Important: **turn the sparkles off in Emberstone before uninstalling Emberstone** – otherwise the changed graphics and targeting settings stay as they are.
+- **Screenshots by themselves:** level-ups, bosses, achievements, rares, world bosses and won fights. Each event has its own switch.
+- **Congratulations:** when a guild member levels up you see a small message. If you like, Emberstone congratulates them in guild chat with a random line from your own list.
+- **AFK lines:** people who whisper you get a random line instead of "AFK".
+- **Sparkles:** quest items, herbs, ore, chests and quest objects glow when you get close, in five colours.
+- **Vendor:** can confirm the prompt when you trade marks, up to a limit you set. Emberstone never buys anything by itself.
 
-### Installation
+**Install:** download `Emberstone.zip` from [Releases](../../releases/latest), extract the folder `Emberstone` to `World of Warcraft/_forever_/Interface/AddOns/` (or `_retail_`) and restart the game. Open it with `/emberstone`.
 
-Copy the folder to `World of Warcraft/_retail_/Interface/AddOns/`. **The folder must be named exactly `Emberstone`** – a GitHub ZIP is named e.g. `Emberstone-v1.12` and has to be renamed, otherwise the addon icon is missing in the addon list.
-
-### Commands
-
-- `/emberstone` or `/ding` opens the settings (not possible in combat; a hint is shown instead).
-- `/emberstone minimap` shows or hides the minimap button; `/emberstone minimap on|show` or `off|hide` sets it explicitly.
-- `/emberstone afk on|off|edit|add|list|test` – custom AFK text.
-- `/emberstone gzmsg …` – congratulation messages.
-- `/emberstone test` – test the level-up notification (only visible to you).
-- `/emberstone sparkle` – shows which sparkle functions are on; `/emberstone sparkle debug` shows what Emberstone detects on the currently selected object (for bug reports); `/emberstone sparkle retry` tries again to hide Blizzard's icon; `/emberstone sparkle style gold|green|arcane|white|violet` (or 1–5) chooses the glow colour.
+> **Important:** turn the sparkles off in Emberstone before you delete the addon. Otherwise the changed graphics settings stay as they are.
 
 ---
 
 ## Lizenz / License
 
-© 2026 Bobcation. All Rights Reserved. Siehe / see [LICENSE](LICENSE).
-Free to use in game; redistribution and re-uploads only with permission.
+© 2026 Bobcation. All Rights Reserved, siehe / see [LICENSE](LICENSE).
+Die Nutzung im Spiel ist frei, Weiterverbreitung nur mit Erlaubnis. / Free to use in game, redistribution only with permission.

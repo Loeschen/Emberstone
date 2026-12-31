@@ -1,10 +1,10 @@
 ## Interface: 120100, 120105, 16001
 ## Title: Emberstone
 ## Author: Bobcation
-## Version: 1.13
+## Version: 1.19
 ## Notes: Automatic milestone screenshots + guild-wide level-up notifications (Retail + WoW Forever) | Automatische Screenshots bei eigenen Meilensteinen + gildenweite Levelup-Benachrichtigungen
 ## OptionalDeps: RemGrind, Ding, GrindDing
-## SavedVariables: EmberstoneCommon
+## SavedVariables: EmberstoneCommon, GrindhubStilWahl
 ## SavedVariablesPerCharacter: EmberstoneCharacter
 ## IconTexture: Interface\AddOns\Emberstone\Assets\thumbnail.tga
 ## AddonCompartmentFunc: Emberstone_OnAddonCompartmentClick
@@ -12,6 +12,8 @@
 src/Locale.lua
 src/Config.lua
 src/Util.lua
+src/ui/Stil.lua
+src/ui/Meldung.lua
 src/Commands.lua
 src/Core.lua
 src/features/Screenshots.lua
@@ -21,6 +23,13 @@ src/features/GuildDing.lua
 src/features/RareKill.lua
 src/features/AfkText.lua
 src/features/Sparkle.lua
+src/features/Vendor.lua
 src/Events.lua
+src/ui/Fenster.lua
+src/ui/Seiten.lua
 src/UI.lua
 src/Minimap.lua
+
+# Grindhub-Stil (Addon-Anpassungen)
+GrindhubStil.lua
+GrindhubStil_Emberstone.lua

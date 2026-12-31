@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.19 (26.12.2026)
+
+Emberstone hat ein eigenes Fenster im Design „Glut“, passend zu Grindkeep. Alle Funktionen, Befehle und gespeicherten Einstellungen bleiben, wie sie waren.
+
+- Neu: eigenes Fenster mit Seitenleiste. `/emberstone`, `/ding`, das Minimap-Symbol und das Addon-Menü öffnen es, beim zweiten Mal geht es wieder zu. Es geht jetzt auch im Kampf auf. Verschieben mit der Maus, die Lage bleibt gespeichert.
+- Neu: Startseite „Übersicht“ mit den Zahlen, die Emberstone schon speichert (Screenshots, letzte Levelaufstiege der Gilde, ignorierte Namen), und einem Blick darauf, was eingeschaltet ist.
+- Unter jeder Option steht eine kurze Erklärung. Wo es mehr zu sagen gibt, kommt der ausführliche Text beim Drüberfahren.
+- In den Blizzard-Einstellungen steht unter Emberstone nur noch ein Knopf, der das Fenster öffnet.
+- Der Levelaufstieg in der Gilde erscheint als kleine Meldung oben in der Mitte statt als Schlachtzugswarnung. Steigen mehrere auf, stehen bis zu drei Meldungen untereinander, die anderen folgen. Die Zeile im Chat bleibt.
+- Neuer Knopf „Test-Meldung zeigen“ auf der Seite „Für die ganze Gilde“.
+- „Text bearbeiten“, „Varianten verwalten“ und „Sprüche bearbeiten“ haben dasselbe Aussehen. In langen Listen bleibt die Schreibmarke im Bild.
+- `/ghskin` färbt Emberstone nicht mehr um, genau wie Grindkeep.
+
+## 1.18 (26.12.2026)
+
+- Neu: Optionen → Emberstone → Händler, „Tausch gegen Marken automatisch bestätigen“ (ab Werk aus). Kaufst du beim Händler per Rechtsklick etwas gegen eine Marke, bestätigt Emberstone die Nachfrage „Seid Ihr sicher …“ für dich.
+  - Obergrenze „Nur bis zu so vielen Marken“ (ab Werk 25). Es zählt die Gesamtmenge des Kaufs.
+  - Das Spiel fragt weiter nach, wenn der Kauf mehrere Dinge zugleich, zusätzlich Gold oder ein einzelnes, nicht stapelbares Stück kostet, wenn du den Gegenstand in die Tasche ziehst oder wenn du beim OK im Mengenfenster Umschalt, Strg oder Alt hältst.
+  - Emberstone kauft nie von selbst. Alle anderen Nachfragen des Spiels bleiben unberührt.
+
+## 1.17 (26.12.2026)
+
+Nur Fehler behoben, keine neuen Funktionen. Einstellungen und gespeicherte Daten bleiben erhalten.
+
+- Glitzern: In Dungeons und Schlachtzügen kam bei jeder Namensplakette ein Lua-Fehler, sobald ein Schalter für Objekte an war. Dort gibt das Spiel manche Antworten nur verdeckt heraus, Emberstone fragt jetzt vorher.
+- AFK-Spruch:
+  - Wer sich gleich nach dem Spruch wieder bewegt hat, wurde noch einmal AFK gesetzt.
+  - Blizzards Meldung wird auch mit nummerierten Platzhaltern (`%1$s`) erkannt.
+  - Bei gesperrtem Chat konnte der Spruch bis zum nächsten /reload ausfallen.
+  - Klappt es nicht, steht Blizzards Meldung nicht mehr doppelt im Chat.
+- Namen mit Bindestrich: Aus „Anna Schmidt-Weber“ wurde im Glückwunsch, im Protokoll und auf der Ignorierliste „Anna Schmidt“. Der Teil nach dem Bindestrich gilt jetzt nur noch als Realm, wenn er wirklich einer ist.
+- Umlaute: Ignorierliste und `/emberstone log player` finden „Ödön“ auch, wenn man „ödön“ tippt.
+- „Text bearbeiten“ hat ein eigenes Eingabefenster. Das bisherige von Blizzard konnte dazu führen, dass das Spiel das Abbrechen von Zaubern mit Escape sperrt. Ein ungültiger Text geht beim Drücken von Enter nicht mehr verloren.
+- Start: Jeder Schritt läuft für sich. Ein kaputter gespeicherter Wert verhindert nicht mehr, dass Optionen und Befehle da sind, und wird auf den Standard gesetzt.
+- Screenshots: Schlägt ein Bild fehl, kommt die eigene Bildqualität trotzdem zurück, und das Bild zählt nicht mit.
+- Seltene Gegner und Weltbosse: Sind beide Haken aus (ab Werk), wird bei Lebenspunkte-Änderungen gar nichts mehr geprüft. Wer den Haken erst nach dem Kill gesetzt hat, bekam für dieses Ziel kein Bild mehr.
+- Glückwünsche: Ein Fehler beim Senden hält die folgenden nicht mehr auf.
+
+## 1.16 (19.12.2026)
+
+- Fehler behoben: Emberstone hat im aktuellen Client den Blizzard-Chat gestört („tainted by Emberstone“, bis zu tausende Fehler pro Sitzung, auch bei anderen Addons). Ursache war der Chat-Filter des AFK-Spruchs, der immer aktiv war, auch wenn der AFK-Spruch aus ist. Der Filter ist entfernt. Folge: Beim eigenen AFK-Spruch sieht man jetzt kurz auch Blizzards Standardmeldung.
+
+## 1.15 (05.11.2026)
+
+- Glitzern: Kräuter, Erzadern und Questobjekte werden jetzt auch seitlich (180° statt nur direkt vor dem Charakter) und etwas weiter weg ausgewählt. Emberstone stellt dafür die Zielauswahl-Werte „SoftTargetInteractArc“ und „SoftTargetInteractRange“ ein, nur wenn der Client sie kennt. Die vorherigen Werte kommen zurück, sobald alle Glitzer-Schalter für Objekte aus sind.
+
+## 1.14 (04.11.2026)
+
+- Glitzern besser (Ideen aus dem Addon NodeSight Sparkles, Code komplett selbst geschrieben):
+  - Seltene Kräuter und Erze (Schwarzer Lotus, Silber, Gold, Echtsilber, Dunkeleisen, reiches Thorium) bekommen zusätzlich einen großen goldenen Schein (ab Werk an).
+  - Grau jetzt auch, wenn die Stufe in Kräuterkunde oder Bergbau für dieses Kraut oder Erz noch zu niedrig ist (ab Werk an). Erkannt am Namen, deutsch und englisch; unbekannte Namen werden nicht geprüft.
+  - Kurzer Lichtblitz, sobald ein Objekt in Reichweite kommt (ab Werk an), auf Wunsch mit leisem Ton (ab Werk aus, dasselbe Objekt höchstens alle 30 Sekunden).
+  - Neu: Truhen als eigene Art (ab Werk aus), am Namen erkannt.
+  - Während des Sammelns (oder eines anderen Zaubers) blendet das Leuchten aus (ab Werk an).
+  - Ist NodeSight Sparkles geladen, schaltet Emberstone das Glitzern nicht ein (wie bei ForeverLootSparkles und Lueur).
+  - Optionen → Glitzern: Truhen-Schalter und eine zweite Spalte „Extras“. `/emberstone sparkle debug` zeigt Name, „selten“, nötige und eigene Stufe.
+- Tests ergänzt.
+
 ## 1.13 (12.10.2026)
 
 - Neu: Glitzern (Optionen → Emberstone → Glitzern).

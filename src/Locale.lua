@@ -45,38 +45,28 @@ local STRINGS = {
         deDE = "%s hat Level |cFFFFD100%d|r erreicht! Herzlichen Glückwunsch!",
     },
     GUILD_DING_SCREEN = {
-        enUS = "%s reached level %d!",
-        deDE = "%s hat Level %d erreicht!",
+        enUS = "%s reached level %s!",
+        deDE = "%s hat Level %s erreicht!",
     },
     GUILD_DING_TEST_CHAT = {
         enUS = "%s reached level |cFFFFD1000|r! (test message, not a real level-up)",
         deDE = "%s hat Level |cFFFFD1000|r erreicht! (Testnachricht, kein echter Levelaufstieg)",
     },
-    GUILD_DING_TEST_SCREEN = {
-        enUS = "%s reached level 0! (test)",
-        deDE = "%s hat Level 0 erreicht! (Test)",
-    },
     GENERIC_YOU = { enUS = "You", deDE = "Du" },
 
-    -- UI.lua - Sektionen auf der Hauptseite
+    -- ui/Seiten.lua - Sektionen auf der Hauptseite
     OPT_SECTION_PREVENT_DUPES  = { enUS = "Not Too Many At Once", deDE = "Nicht zu viele auf einmal" },
     OPT_SECTION_LESS_LAG       = { enUS = "Less Stutter", deDE = "Weniger Ruckler" },
     OPT_SECTION_GUILD          = { enUS = "For the Whole Guild", deDE = "Für die ganze Gilde" },
     OPT_SECTION_MISC           = { enUS = "Miscellaneous", deDE = "Sonstiges" },
 
-    -- UI.lua - Themen-Unterseiten (seit v1.9, siehe CreateSubcategory).
-    -- Faellt RegisterVerticalLayoutSubcategory aus, werden dieselben Texte
-    -- als Abschnitts-Ueberschriften auf der Hauptseite verwendet - sie
-    -- muessen also in beiden Rollen sinnvoll lesbar sein.
-    OPT_MAIN_SUBCATEGORY_HINT = {
-        enUS = "The individual screenshot events are in the subpages on the left (achievements, dungeons, Mythic+, rares, PvP, guild).",
-        deDE = "Die einzelnen Screenshot-Ereignisse stehen in den Unterpunkten links (Erfolge, Dungeons, Mythic+, seltene Gegner, PvP, Gilde).",
-    },
+    -- Titel der Seiten im Emberstone-Fenster (ui/Seiten.lua)
     OPT_SUBCAT_ACHIEVEMENTS = { enUS = "Achievements & Levels", deDE = "Erfolge & Level" },
     OPT_SUBCAT_DUNGEONS     = { enUS = "Dungeons & Delves", deDE = "Dungeons & Tiefen" },
     OPT_SUBCAT_MYTHICPLUS   = { enUS = "Mythic+", deDE = "Mythic+" },
     OPT_SUBCAT_RARES        = { enUS = "Rares & World Bosses", deDE = "Seltene Gegner & Weltbosse" },
     OPT_SUBCAT_PVP          = { enUS = "PvP", deDE = "PvP" },
+    OPT_SUBCAT_VENDOR       = { enUS = "Vendor", deDE = "Händler" },
 
     OPT_GROUP_PHOTO_LABEL = { enUS = "Group photo reminder after boss kills", deDE = "Gruppenfoto-Erinnerung nach Bosskills" },
     OPT_GROUP_PHOTO_TOOLTIP = {
@@ -93,7 +83,7 @@ local STRINGS = {
         deDE = " (in WoW Forever aktuell vermutlich noch nicht verfügbar)",
     },
 
-    -- UI.lua - eigene Meilensteine (Screenshot-Ereignisse)
+    -- ui/Seiten.lua - eigene Meilensteine (Screenshot-Ereignisse)
     OPT_EVENT_ACHIEVEMENT_LABEL = { enUS = "Achievement earned", deDE = "Achievement geschafft" },
     OPT_EVENT_ACHIEVEMENT_TOOLTIP = {
         enUS = "Automatically takes a screenshot when you earn an achievement.",
@@ -135,7 +125,6 @@ local STRINGS = {
         deDE = "Hält automatisch einen Screenshot fest, wenn dein anvisiertes Ziel (als Weltboss eingestuft) stirbt. Wird über die Lebenspunkte deines Ziels erkannt, nicht über das Kampf-Logbuch.",
     },
 
-    OPT_EVENT_DELAY_SUFFIX = { enUS = " \226\128\147 delay", deDE = " \226\128\147 Wartezeit" },
     OPT_EVENT_DELAY_TOOLTIP = {
         enUS = "How many seconds Emberstone waits before triggering the screenshot.",
         deDE = "Wie viele Sekunden Emberstone wartet, bevor der Screenshot ausgelöst wird.",
@@ -143,8 +132,8 @@ local STRINGS = {
 
     OPT_ARENA_WIN_LABEL = { enUS = "Arena won", deDE = "Arena gewonnen" },
     OPT_ARENA_WIN_TOOLTIP = {
-        enUS = "Automatically takes a screenshot when you win an arena match.%s (Blizzard has not announced an arena format for Forever yet.)",
-        deDE = "Hält automatisch einen Screenshot fest, wenn du einen Arenakampf gewinnst.%s (Blizzard hat für Forever bisher kein Arena-Format angekündigt).",
+        enUS = "Automatically takes a screenshot when you win an arena match. (Blizzard has not announced an arena format for Forever yet.)",
+        deDE = "Hält automatisch einen Screenshot fest, wenn du einen Arenakampf gewinnst. (Blizzard hat für Forever bisher kein Arena-Format angekündigt).",
     },
     OPT_ONLY_RATED_ARENA_LABEL = { enUS = "Rated matches only", deDE = "Nur gewertete Kämpfe" },
     OPT_ONLY_RATED_ARENA_TOOLTIP = {
@@ -158,8 +147,20 @@ local STRINGS = {
     },
     OPT_ONLY_RATED_BG_LABEL = { enUS = "Rated battlegrounds only", deDE = "Nur gewertete Schlachtfelder" },
     OPT_ONLY_RATED_BG_TOOLTIP = {
-        enUS = "Only triggers on rated battlegrounds, not normal ones.%s (Blizzard has not announced rated PvP for Forever yet.)",
-        deDE = "Löst nur bei gewerteten Schlachtfeldern aus, nicht bei normalen.%s (Blizzard hat für Forever bisher kein gewertetes PvP angekündigt).",
+        enUS = "Only triggers on rated battlegrounds, not normal ones. (Blizzard has not announced rated PvP for Forever yet.)",
+        deDE = "Löst nur bei gewerteten Schlachtfeldern aus, nicht bei normalen. (Blizzard hat für Forever bisher kein gewertetes PvP angekündigt).",
+    },
+
+    -- Vendor.lua (seit v1.18)
+    OPT_TOKEN_CONFIRM_LABEL = { enUS = "Confirm token purchases automatically", deDE = "Tausch gegen Marken automatisch bestätigen" },
+    OPT_TOKEN_CONFIRM_TOOLTIP = {
+        enUS = "When you right-click something at a vendor that costs a token instead of gold, Emberstone answers the \"Are you sure ...\" question for you. Such purchases often cannot be refunded. Emberstone never buys anything by itself.\n\nThe game still asks if the purchase costs more than the limit or several things at once. It also asks if you drag the item into your bag, or hold Shift, Ctrl or Alt while clicking OK in the quantity window.",
+        deDE = "Klickst du beim Händler mit rechts etwas an, das eine Marke statt Gold kostet, bestätigt Emberstone die Nachfrage „Seid Ihr sicher …“ für dich. Der Tausch lässt sich oft nicht rückgängig machen. Emberstone kauft nie von selbst.\n\nDas Spiel fragt weiter nach, wenn der Kauf mehr als die Obergrenze oder mehrere Dinge zugleich kostet. Es fragt auch, wenn du den Gegenstand in die Tasche ziehst oder beim OK im Mengenfenster Umschalt, Strg oder Alt hältst.",
+    },
+    OPT_TOKEN_LIMIT_LABEL = { enUS = "Only up to this many tokens", deDE = "Nur bis zu so vielen Marken" },
+    OPT_TOKEN_LIMIT_TOOLTIP = {
+        enUS = "If a purchase costs more tokens than this, the game asks as usual. When you buy several at once, the total counts.",
+        deDE = "Kostet ein Kauf mehr Marken, fragt das Spiel wie gewohnt nach. Kaufst du mehrere auf einmal, zählt die Gesamtmenge.",
     },
 
     OPT_PREVENT_DUPES_LABEL = { enUS = "Prevent duplicate screenshots", deDE = "Doppelte Screenshots vermeiden" },
@@ -190,10 +191,6 @@ local STRINGS = {
         deDE = "Beobachtet dein Online-Gilden-Roster und meldet, wenn ein Mitglied ein neues Level erreicht. Ausgeschaltet laufen auch keine Hintergrund-Abfragen mehr.",
     },
     OPT_GUILD_SCREEN_LABEL = { enUS = "On-screen message", deDE = "Bildschirm-Meldung" },
-    OPT_GUILD_SCREEN_TOOLTIP = {
-        enUS = "Shows a large on-screen message when someone in your guild levels up.",
-        deDE = "Zeigt eine große Meldung auf dem Bildschirm, wenn jemand aus deiner Gilde aufsteigt.",
-    },
     OPT_GUILD_CHAT_LABEL = { enUS = "Chat message", deDE = "Chat-Meldung" },
     OPT_GUILD_CHAT_TOOLTIP = {
         enUS = "Writes a chat message when someone in your guild levels up.",
@@ -232,17 +229,10 @@ local STRINGS = {
     },
 
     -- GuildDing.lua - eigener, einstellbarer Nachrichtentext (/emberstone gzmsg ...)
-    -- Die frueheren Options-Buttons dafuer (v1.4, CreateSettingsButtonInitializer)
-    -- erschienen auf WoW Forever nie - seit v1.8 gibt es echte Buttons direkt in
-    -- der Unterkategorie "Fuer die ganze Gilde" (UI.lua), gebaut mit ganz
-    -- normalen CreateFrame-Buttons statt der offenbar kaputten Settings-
-    -- Listen-API. Der Slash-Befehl bleibt trotzdem als Alternative bestehen.
-    OPT_GUILD_AUTOGZ_GUILD_RANDOM_LABEL = { enUS = "Use random guild-chat variant", deDE = "Zufällige Gildenchat-Variante nutzen" },
     OPT_GUILD_AUTOGZ_GUILD_RANDOM_TOOLTIP = {
         enUS = "Picks randomly from your guild-chat text variants (/emberstone gzmsg guild pool ...) instead of always using the single fixed text.",
         deDE = "Wählt zufällig aus deinen Gildenchat-Textvarianten (/emberstone gzmsg guild pool ...), statt immer den einen festen Text zu nutzen.",
     },
-    OPT_GUILD_AUTOGZ_WHISPER_RANDOM_LABEL = { enUS = "Use random whisper variant", deDE = "Zufällige Flüster-Variante nutzen" },
     OPT_GUILD_AUTOGZ_WHISPER_RANDOM_TOOLTIP = {
         enUS = "Picks randomly from your whisper text variants (/emberstone gzmsg whisper pool ...) instead of always using the single fixed text.",
         deDE = "Wählt zufällig aus deinen Flüster-Textvarianten (/emberstone gzmsg whisper pool ...), statt immer den einen festen Text zu nutzen.",
@@ -261,39 +251,14 @@ local STRINGS = {
     GZMSG_PLACEHOLDERS_WHISPER = { enUS = "%d (level)", deDE = "%d (Level)" },
     GZMSG_SAVED = { enUS = "Saved.", deDE = "Gespeichert." },
     GZMSG_RESET_DONE = { enUS = "Both message texts were reset to default.", deDE = "Beide Nachrichtentexte wurden auf Standard zurückgesetzt." },
-    -- WICHTIG: Dieser Text landet als StaticPopupDialogs["..."].text direkt in
-    -- Blizzards eigenem Dialog-Frame. Auf diesem Client ruft GameDialog.lua
-    -- dafuer IMMER SetFormattedText(text, text_arg1, text_arg2) auf, auch wenn
-    -- StaticPopup_Show ganz ohne Formatargumente aufgerufen wird - ein echtes
-    -- "%s"/"%d" im Text (hier bewusst als Erklaerungstext gemeint, nicht als
-    -- Platzhalter fuer dieses Popup) wird dann als fehlendes Argument gewertet
-    -- und wirft einen Lua-Fehler ("string expected, got nil"). Deshalb werden
-    -- die Prozentzeichen hier als "%%s"/"%%d" escaped, damit SetFormattedText
-    -- sie als reinen Text ausgibt statt als Platzhalter zu behandeln.
-    GZMSG_EDIT_GUILD_TITLE = {
-        enUS = "Guild-chat congratulation text (must contain %%s for the name and %%d for the level, in that order):",
-        deDE = "Gildenchat-Glückwunschtext (muss %%s für den Namen und %%d für das Level enthalten, in dieser Reihenfolge):",
-    },
-    GZMSG_EDIT_WHISPER_TITLE = {
-        enUS = "Whisper congratulation text (must contain %%d for the level):",
-        deDE = "Flüster-Glückwunschtext (muss %%d für das Level enthalten):",
-    },
 
-    -- UI.lua / GuildDing.lua - echte Buttons (seit v1.8 direkt in der
-    -- "Fuer die ganze Gilde"-Unterkategorie), Ersatz fuer die kaputten
-    -- v1.4-Buttons.
-    GZ_EDITOR_SECTION_GUILD = { enUS = "Guild chat", deDE = "Gildenchat" },
-    GZ_EDITOR_SECTION_WHISPER = { enUS = "Whisper", deDE = "Flüstern" },
+    -- Knoepfe auf der Seite "Fuer die ganze Gilde"
     GZ_EDITOR_EDIT_BUTTON = { enUS = "Edit text", deDE = "Text bearbeiten" },
     GZ_EDITOR_POOL_BUTTON = { enUS = "Manage variants", deDE = "Varianten verwalten" },
 
     -- GuildDing.lua - mehrzeiliger Varianten-Editor (echtes Fenster, kein StaticPopup)
     GZPOOL_EDITOR_TITLE_GUILD = { enUS = "Guild-chat variants", deDE = "Gildenchat-Varianten" },
     GZPOOL_EDITOR_TITLE_WHISPER = { enUS = "Whisper variants", deDE = "Flüster-Varianten" },
-    GZPOOL_EDITOR_HINT = {
-        enUS = "One text per line. Guild-chat texts need %s (name) and %d (level), whisper texts need %d (level). Invalid lines are rejected and reported in the chat window when you save.",
-        deDE = "Ein Text pro Zeile. Gildenchat-Texte brauchen %s (Name) und %d (Level), Flüster-Texte brauchen %d (Level). Ungültige Zeilen werden beim Speichern abgelehnt und im Chatfenster gemeldet.",
-    },
     GZPOOL_EDITOR_SAVE = { enUS = "Save", deDE = "Speichern" },
     GZPOOL_EDITOR_BAD_LINES = {
         enUS = "Emberstone: Nothing saved - line(s) %s are invalid or too long. Required placeholders: %s",
@@ -380,10 +345,10 @@ local STRINGS = {
     -- Minimap.lua (seit v1.12)
     OPT_MINIMAP_LABEL = { enUS = "Show minimap button", deDE = "Minimap-Symbol anzeigen" },
     OPT_MINIMAP_TOOLTIP = {
-        enUS = "Shows the Emberstone button at the edge of the minimap. Left click opens these options, right click shows a test notification. Also: /emberstone minimap",
-        deDE = "Zeigt das Emberstone-Symbol am Rand der Minimap. Linksklick öffnet diese Optionen, Rechtsklick zeigt eine Test-Benachrichtigung. Auch: /emberstone minimap",
+        enUS = "Shows the Emberstone button at the edge of the minimap. Left click opens this window, right click shows a test notification. Also: /emberstone minimap",
+        deDE = "Zeigt das Emberstone-Symbol am Rand der Minimap. Linksklick öffnet dieses Fenster, Rechtsklick zeigt eine Test-Benachrichtigung. Auch: /emberstone minimap",
     },
-    MINIMAP_TOOLTIP_LEFT = { enUS = "Left click: options", deDE = "Linksklick: Optionen" },
+    MINIMAP_TOOLTIP_LEFT = { enUS = "Left click: open Emberstone", deDE = "Linksklick: Emberstone öffnen" },
     MINIMAP_TOOLTIP_RIGHT = { enUS = "Right click: test notification", deDE = "Rechtsklick: Test-Benachrichtigung" },
     MINIMAP_TOOLTIP_DRAG = { enUS = "Drag to move the button", deDE = "Ziehen verschiebt das Symbol" },
     MINIMAP_ON = { enUS = "Emberstone: minimap button shown.", deDE = "Emberstone: Minimap-Symbol eingeblendet." },
@@ -401,13 +366,13 @@ local STRINGS = {
     },
     OPT_SPARKLE_HERBS_LABEL = { enUS = "Herbs", deDE = "Kräuter" },
     OPT_SPARKLE_HERBS_TOOLTIP = {
-        enUS = "Herbs sparkle when you get close: faint while not yet usable (usually out of range), bright in range, grey if your character lacks Herbalism.",
-        deDE = "Kräuter glitzern beim Näherkommen: schwach, solange sie noch nicht nutzbar sind (meist außer Reichweite), hell in Reichweite, grau, wenn deinem Charakter Kräuterkunde fehlt.",
+        enUS = "Herbs sparkle when you get close: faint while not yet usable (usually out of range), bright in range, grey if your character lacks Herbalism or the skill is too low (see Extras).",
+        deDE = "Kräuter glitzern beim Näherkommen: schwach, solange sie noch nicht nutzbar sind (meist außer Reichweite), hell in Reichweite, grau, wenn deinem Charakter Kräuterkunde fehlt oder die Stufe noch zu niedrig ist (siehe Extras).",
     },
     OPT_SPARKLE_ORE_LABEL = { enUS = "Ore veins", deDE = "Erzadern" },
     OPT_SPARKLE_ORE_TOOLTIP = {
-        enUS = "Ore veins sparkle when you get close: faint while not yet usable (usually out of range), bright in range, grey if your character lacks Mining.",
-        deDE = "Erzadern glitzern beim Näherkommen: schwach, solange sie noch nicht nutzbar sind (meist außer Reichweite), hell in Reichweite, grau, wenn deinem Charakter Bergbau fehlt.",
+        enUS = "Ore veins sparkle when you get close: faint while not yet usable (usually out of range), bright in range, grey if your character lacks Mining or the skill is too low (see Extras).",
+        deDE = "Erzadern glitzern beim Näherkommen: schwach, solange sie noch nicht nutzbar sind (meist außer Reichweite), hell in Reichweite, grau, wenn deinem Charakter Bergbau fehlt oder die Stufe noch zu niedrig ist (siehe Extras).",
     },
     OPT_SPARKLE_QUESTOBJ_LABEL = { enUS = "Quest objects", deDE = "Questobjekte" },
     OPT_SPARKLE_QUESTOBJ_TOOLTIP = {
@@ -419,9 +384,43 @@ local STRINGS = {
         enUS = "While a skinnable corpse is selected for interaction, a claw glow pulses next to your character (to the right of the screen centre) - not on the corpse itself: corpses have no nameplate, so their position on screen is not available to addons. Only skinnable corpses (a corpse with loot counts once it has been looted). Faint while not yet usable (out of range or skill too low), bright in range, grey if your character lacks Skinning. Off during combat.",
         deDE = "Solange eine häutbare Leiche zur Interaktion ausgewählt ist, pulsiert ein Krallen-Leuchten neben deinem Charakter (rechts von der Bildschirmmitte) – nicht an der Leiche selbst: Leichen haben keine Namensplakette, ihre Lage auf dem Bildschirm ist für Addons nicht abfragbar. Nur häutbare Leichen (eine Leiche mit Beute zählt, sobald sie geplündert ist). Schwach, solange noch nicht nutzbar (außer Reichweite oder Stufe zu niedrig), hell in Reichweite, grau, wenn deinem Charakter Kürschnerei fehlt. Im Kampf aus.",
     },
+    OPT_SPARKLE_CHEST_LABEL = { enUS = "Chests", deDE = "Truhen" },
+    OPT_SPARKLE_CHEST_TOOLTIP = {
+        enUS = "Chests in the world sparkle when you get close (recognised by their name, e.g. \"Battered Chest\"). Faint out of range, bright in range.",
+        deDE = "Truhen in der Welt glitzern beim Näherkommen (am Namen erkannt, z. B. „Ramponierte Truhe“). Schwach außer Reichweite, hell in Reichweite.",
+    },
+    OPT_SPARKLE_RARE_LABEL = { enUS = "Golden glow on rare nodes", deDE = "Goldener Schein bei Seltenem" },
+    OPT_SPARKLE_RARE_TOOLTIP = {
+        enUS = "Rare herbs and ore get an extra large golden glow: Black Lotus, Silver, Gold, Truesilver, Dark Iron and Rich Thorium.",
+        deDE = "Seltene Kräuter und Erze bekommen zusätzlich einen großen goldenen Schein: Schwarzer Lotus, Silber, Gold, Echtsilber, Dunkeleisen und reiches Thorium.",
+    },
+    OPT_SPARKLE_SKILLGREY_LABEL = { enUS = "Grey if skill too low", deDE = "Grau bei zu niedriger Stufe" },
+    OPT_SPARKLE_SKILLGREY_TOOLTIP = {
+        enUS = "Herbs and ore glow grey if your Herbalism or Mining skill is still too low for them (e.g. Mithril from 175). Recognised by the name; unknown names are not checked.",
+        deDE = "Kräuter und Erze leuchten grau, wenn deine Stufe in Kräuterkunde oder Bergbau dafür noch zu niedrig ist (z. B. Mithril ab 175). Erkannt am Namen; unbekannte Namen werden nicht geprüft.",
+    },
+    OPT_SPARKLE_FLASH_LABEL = { enUS = "Flash when in range", deDE = "Lichtblitz in Reichweite" },
+    OPT_SPARKLE_FLASH_TOOLTIP = {
+        enUS = "A short flash of light as soon as the object comes into range (the glow turns from faint to bright).",
+        deDE = "Ein kurzer Lichtblitz, sobald das Objekt in Reichweite kommt (das Leuchten wechselt von schwach zu hell).",
+    },
+    OPT_SPARKLE_SOUND_LABEL = { enUS = "Sound when in range", deDE = "Ton in Reichweite" },
+    OPT_SPARKLE_SOUND_TOOLTIP = {
+        enUS = "Plays a quiet sound as soon as the object comes into range. The same object at most every 30 seconds.",
+        deDE = "Spielt einen leisen Ton, sobald das Objekt in Reichweite kommt. Dasselbe Objekt höchstens alle 30 Sekunden.",
+    },
+    OPT_SPARKLE_GATHERFADE_LABEL = { enUS = "Fade while gathering", deDE = "Beim Sammeln ausblenden" },
+    OPT_SPARKLE_GATHERFADE_TOOLTIP = {
+        enUS = "While you gather (or cast anything else), the glow fades back so it does not cover the object.",
+        deDE = "Während du sammelst (oder etwas anderes wirkst), blendet das Leuchten aus, damit es das Objekt nicht verdeckt.",
+    },
+    SPARKLE_DEBUG_NODE = {
+        enUS = "Emberstone sparkle object: name %s, rare %s, skill needed %s, your skill %s, skill too low %s, chests %s.",
+        deDE = "Emberstone-Glitzer-Objekt: Name %s, selten %s, nötige Stufe %s, deine Stufe %s, Stufe zu niedrig %s, Truhen %s.",
+    },
     OPT_SPARKLE_SOFT_HINT = {
-        enUS = "Herbs, ore veins, quest objects and skinning use the game's soft targeting (interaction targeting). It only ever selects one object at a time, the one in front of you. Emberstone shows a soft glow there and hides Blizzard's own floating icon; if the game then shows no marker, the icon stays and the glow appears below it. Off during combat. Your previous settings are restored once all four are off.",
-        deDE = "Kräuter, Erzadern, Questobjekte und Kürschnern nutzen das Soft Targeting des Spiels (Interaktions-Zielauswahl). Es wählt immer nur ein Objekt gleichzeitig aus, das vor dir. Emberstone zeigt dort ein weiches Leuchten und blendet Blizzards eigenes schwebendes Symbol aus; zeigt das Spiel dann keine Markierung, bleibt es sichtbar und das Leuchten erscheint darunter. Im Kampf aus. Deine vorherigen Einstellungen kommen zurück, sobald alle vier aus sind.",
+        enUS = "Herbs, ore veins, quest objects, chests and skinning use the game's soft targeting (interaction targeting). It only ever selects one object at a time, the one in front of you. Emberstone shows a soft glow there and hides Blizzard's own floating icon; if the game then shows no marker, the icon stays and the glow appears below it. Off during combat. Your previous settings are restored once all of them are off.",
+        deDE = "Kräuter, Erzadern, Questobjekte, Truhen und Kürschnern nutzen das Soft Targeting des Spiels (Interaktions-Zielauswahl). Es wählt immer nur ein Objekt gleichzeitig aus, das vor dir. Emberstone zeigt dort ein weiches Leuchten und blendet Blizzards eigenes schwebendes Symbol aus; zeigt das Spiel dann keine Markierung, bleibt es sichtbar und das Leuchten erscheint darunter. Im Kampf aus. Deine vorherigen Einstellungen kommen zurück, sobald alle aus sind.",
     },
     OPT_SPARKLE_RESTART_HINT = {
         enUS = "Note: depending on the game client, switching the quest item sparkle off (restoring the outline display) may only take full effect after restarting the game.",
@@ -440,8 +439,8 @@ local STRINGS = {
         deDE = "Emberstone: Im Kampf - die Glitzer-Einstellungen werden direkt nach dem Kampf übernommen.",
     },
     SPARKLE_STATUS = {
-        enUS = "Emberstone sparkles: quest items/loot %s, herbs %s, ore veins %s, quest objects %s, skinning %s.",
-        deDE = "Emberstone-Glitzern: Quest-Gegenstände/Beute %s, Kräuter %s, Erzadern %s, Questobjekte %s, Kürschnern %s.",
+        enUS = "Emberstone sparkles: quest items/loot %s, herbs %s, ore veins %s, quest objects %s, skinning %s, chests %s.",
+        deDE = "Emberstone-Glitzern: Quest-Gegenstände/Beute %s, Kräuter %s, Erzadern %s, Questobjekte %s, Kürschnern %s, Truhen %s.",
     },
     SPARKLE_DEBUG = {
         enUS = "Emberstone sparkle test: plate unit %s, GUID type %s, game object %s, cursor %s, type %s, not usable %s, profession missing %s, plate found %s, visible plates %d.",
@@ -460,8 +459,8 @@ local STRINGS = {
         deDE = "Emberstone-Glitzer-Darstellung: %s, SoftTargetNameplateSize=%s, Leuchtfarbe: %s.",
     },
     OPT_SPARKLE_STYLE_LABEL = {
-        enUS = "Glow colour for herbs, ore veins, quest objects and skinning:",
-        deDE = "Leuchtfarbe für Kräuter, Erzadern, Questobjekte und Kürschnern:",
+        enUS = "Glow colour for herbs, ore veins, quest objects, chests and skinning",
+        deDE = "Leuchtfarbe für Kräuter, Erzadern, Questobjekte, Truhen und Kürschnern",
     },
     OPT_SPARKLE_STYLE_TOOLTIP = {
         enUS = "Click to choose this colour. The glow is bright in range, faint out of range and grey without the profession.",
@@ -503,10 +502,201 @@ local STRINGS = {
     SPARKLE_STATE_ON = { enUS = "on", deDE = "an" },
     SPARKLE_STATE_OFF = { enUS = "off", deDE = "aus" },
 
-    OPTIONS_IN_COMBAT = {
-        enUS = "Emberstone: The options cannot be opened during combat. Please try again after the fight.",
-        deDE = "Emberstone: Im Kampf lassen sich die Optionen nicht öffnen. Bitte nach dem Kampf erneut versuchen.",
+    -- Meldung beim Levelaufstieg (ui/Meldung.lua, seit v1.19)
+    TOAST_DING = { enUS = "Level-up in the guild", deDE = "Levelaufstieg in der Gilde" },
+    TOAST_TEST = { enUS = "Test message", deDE = "Testmeldung" },
+
+    -- Textfenster (GuildDing.lua)
+    GZMSG_EDIT_GUILD_TITLE = { enUS = "Text for guild chat", deDE = "Text für den Gildenchat" },
+    GZMSG_EDIT_GUILD_HINT = {
+        enUS = "%s stands for the name, %d for the level. Both are needed, in this order.",
+        deDE = "%s steht für den Namen, %d für das Level. Beide sind nötig, in dieser Reihenfolge.",
     },
+    GZMSG_EDIT_WHISPER_TITLE = { enUS = "Text for the whisper", deDE = "Text zum Flüstern" },
+    GZMSG_EDIT_WHISPER_HINT = { enUS = "%d stands for the level and is needed.", deDE = "%d steht für das Level und ist nötig." },
+    GZPOOL_EDITOR_HINT_GUILD = {
+        enUS = "One text per line. Each needs %s (name) and %d (level), in this order.",
+        deDE = "Ein Text pro Zeile. Jeder braucht %s (Name) und %d (Level), in dieser Reihenfolge.",
+    },
+    GZPOOL_EDITOR_HINT_WHISPER = { enUS = "One text per line. Each needs %d (level).", deDE = "Ein Text pro Zeile. Jeder braucht %d (Level)." },
+
+    -- Eintrag in den Blizzard-Einstellungen (UI.lua)
+    UI_BLIZZARD_TEXT = {
+        enUS = "You will find all settings in Emberstone's own window.",
+        deDE = "Alle Einstellungen findest du im Fenster von Emberstone.",
+    },
+    UI_BLIZZARD_BUTTON = { enUS = "Open Emberstone", deDE = "Emberstone öffnen" },
+
+    -- Fenster: Seitenleiste
+    UI_GROUP_MAIN = { enUS = "Emberstone", deDE = "Emberstone" },
+    UI_GROUP_SHOTS = { enUS = "Screenshots", deDE = "Screenshots" },
+    UI_GROUP_GUILD = { enUS = "Guild", deDE = "Gilde" },
+    UI_GROUP_GAME = { enUS = "In game", deDE = "Im Spiel" },
+    UI_PAGE_OVERVIEW = { enUS = "Overview", deDE = "Übersicht" },
+    UI_PAGE_GENERAL = { enUS = "General", deDE = "Allgemein" },
+    UI_RAIL_ACHIEVEMENTS = { enUS = "Achievements, levels", deDE = "Erfolge & Level" },
+    UI_RAIL_RARES = { enUS = "Rare enemies", deDE = "Seltene Gegner" },
+
+    -- Fenster: Zahlen und Zeiten
+    UI_DECIMAL = { enUS = ".", deDE = "," },
+    UI_TODAY = { enUS = "Today", deDE = "Heute" },
+    UI_YESTERDAY = { enUS = "Yesterday", deDE = "Gestern" },
+    UI_NEVER = { enUS = "none yet", deDE = "noch keiner" },
+    -- je vier Zeichen, beginnend mit Sonntag
+    UI_WEEKDAYS = { enUS = "Sun Mon Tue Wed Thu Fri Sat ", deDE = "So  Mo  Di  Mi  Do  Fr  Sa  " },
+    UI_DATE_SHORT = { enUS = "%m/%d", deDE = "%d.%m." },
+    UI_DATE_YEAR = { enUS = "%m/%d/%Y", deDE = "%d.%m.%Y" },
+
+    -- Fenster: Uebersicht
+    UI_OV_SHOTS_CHAR = { enUS = "Screenshots of %s", deDE = "Screenshots von %s" },
+    UI_OV_BY_EMBERSTONE = { enUS = "taken by Emberstone", deDE = "von Emberstone gemacht" },
+    UI_OV_SHOTS_ALL = { enUS = "Screenshots in total", deDE = "Screenshots insgesamt" },
+    UI_OV_ALL_CHARS = { enUS = "all characters", deDE = "alle Charaktere" },
+    UI_OV_SHOT_LAST = { enUS = "Last screenshot", deDE = "Letzter Screenshot" },
+    UI_OV_DINGS = { enUS = "Guild level-ups", deDE = "Levelaufstiege der Gilde" },
+    UI_OV_7_DAYS = { enUS = "in the last 7 days", deDE = "in den letzten 7 Tagen" },
+    UI_OV_LAST = { enUS = "Latest guild level-ups", deDE = "Letzte Levelaufstiege der Gilde" },
+    UI_OV_LOGGED = { enUS = "%d in the log", deDE = "%d im Protokoll" },
+    UI_OV_WHO = { enUS = "Who", deDE = "Wer" },
+    UI_OV_LEVEL = { enUS = "Level", deDE = "Level" },
+    UI_OV_WHEN = { enUS = "When", deDE = "Wann" },
+    UI_OV_NONE = {
+        enUS = "No level-up has been logged yet. As soon as someone in your guild levels up while you are online, it appears here.",
+        deDE = "Noch ist kein Levelaufstieg im Protokoll. Sobald jemand aus deiner Gilde aufsteigt, während du online bist, steht es hier.",
+    },
+    UI_OV_IGNORED = { enUS = "%d names are ignored.", deDE = "%d Namen werden ignoriert." },
+    UI_OV_IGNORED_ONE = { enUS = "%d name is ignored.", deDE = "%d Name wird ignoriert." },
+    UI_OV_LOG_HINT = { enUS = "See more: /emberstone log", deDE = "Mehr davon: /emberstone log" },
+    UI_OV_STATE = { enUS = "What is switched on?", deDE = "Was ist eingeschaltet?" },
+    UI_OV_STATE_HINT = { enUS = "Click a line to open its page.", deDE = "Ein Klick auf eine Zeile öffnet die passende Seite." },
+    UI_OFF = { enUS = "off", deDE = "aus" },
+    UI_STATE_SHOTS = { enUS = "%d of %d events on", deDE = "%d von %d Ereignissen an" },
+    UI_STATE_GUILD = { enUS = "Guild messages", deDE = "Gilden-Meldungen" },
+    UI_STATE_BOTH = { enUS = "screen and chat", deDE = "Bildschirm und Chat" },
+    UI_STATE_SCREEN = { enUS = "screen only", deDE = "nur Bildschirm" },
+    UI_STATE_CHAT = { enUS = "chat only", deDE = "nur Chat" },
+    UI_STATE_SILENT = { enUS = "on, but no message chosen", deDE = "an, aber keine Meldung gewählt" },
+    UI_STATE_GZ = { enUS = "Congratulate automatically", deDE = "Automatisch gratulieren" },
+    UI_STATE_GZ_GUILD = { enUS = "in guild chat", deDE = "im Gildenchat" },
+    UI_STATE_GZ_WHISPER = { enUS = "by whisper", deDE = "per Flüstern" },
+    UI_STATE_GZ_BOTH = { enUS = "guild chat and whisper", deDE = "Gildenchat und Flüstern" },
+    UI_STATE_GZ_WAITS = { enUS = "waits: guild messages are off", deDE = "ruht: Gilden-Meldungen sind aus" },
+    UI_STATE_VENDOR = { enUS = "Vendor tokens", deDE = "Tausch beim Händler" },
+    UI_STATE_TOKENS = { enUS = "up to %d tokens", deDE = "bis %d Marken" },
+    UI_STATE_AFK = { enUS = "%d sayings", deDE = "%d Sprüche" },
+    UI_STATE_AFK_ONE = { enUS = "%d saying", deDE = "%d Spruch" },
+    UI_STATE_AFK_EMPTY = { enUS = "on, but the list is empty", deDE = "an, aber die Liste ist leer" },
+    UI_STATE_SPARKLE = { enUS = "%d of %d kinds on, %s", deDE = "%d von %d Arten an, %s" },
+    UI_STATE_CONFLICT = { enUS = "off, %s is loaded", deDE = "aus, %s ist geladen" },
+
+    -- Fenster: kurze Erklaerungen unter den Optionen
+    UI_SHOT_LABEL = { enUS = "Take a screenshot", deDE = "Screenshot machen" },
+    UI_DELAY_LABEL = { enUS = "Delay", deDE = "Wartezeit" },
+    UI_T_DUPES = {
+        enUS = "One picture is enough when several things happen at once, such as a boss kill and an achievement.",
+        deDE = "Ein Bild reicht, wenn mehreres zugleich passiert, zum Beispiel Bosskill und Erfolg.",
+    },
+    UI_T_THRESHOLD = {
+        enUS = "At least this much time between two automatic screenshots.",
+        deDE = "So viel Zeit liegt mindestens zwischen zwei automatischen Screenshots.",
+    },
+    UI_T_QUALITY_ON = {
+        enUS = "Lowers the image quality for automatic screenshots only. Your own are not affected.",
+        deDE = "Senkt die Bildqualität nur für automatische Screenshots. Deine eigenen bleiben, wie sie sind.",
+    },
+    UI_T_QUALITY = {
+        enUS = "0 = small file, hardly any stutter. 10 = best quality, longer stutter.",
+        deDE = "0 = kleine Datei, kaum Ruckler. 10 = beste Qualität, längerer Ruckler.",
+    },
+    UI_T_GROUP_PHOTO = {
+        enUS = "A line in your chat window that only you can see.",
+        deDE = "Eine Zeile in deinem Chatfenster, die nur du siehst.",
+    },
+    UI_T_MINIMAP = {
+        enUS = "Left click opens this window, right click shows a test message.",
+        deDE = "Linksklick öffnet dieses Fenster, Rechtsklick zeigt eine Test-Meldung.",
+    },
+    UI_GUILD_NEWS = { enUS = "Messages", deDE = "Meldungen" },
+    UI_GUILD_TEST = { enUS = "Show test message", deDE = "Test-Meldung zeigen" },
+    UI_T_GUILD_ENABLED = {
+        enUS = "Tells you when someone in your guild reaches a new level. When off, nothing is requested any more either.",
+        deDE = "Meldet, wenn jemand aus der Gilde ein neues Level erreicht. Ausgeschaltet wird auch nichts mehr abgefragt.",
+    },
+    UI_T_GUILD_SCREEN = { enUS = "Shows a small window at the top centre.", deDE = "Zeigt ein kleines Fenster oben in der Mitte." },
+    UI_T_GUILD_CHAT = {
+        enUS = "Writes a line in your chat window that only you can see.",
+        deDE = "Schreibt eine Zeile in dein Chatfenster, nur für dich sichtbar.",
+    },
+    UI_T_GUILD_POLL = {
+        enUS = "Less often means fewer requests and slightly later messages.",
+        deDE = "Seltener heißt: weniger Abfragen, etwas spätere Meldung.",
+    },
+    UI_GZ_GUILD = { enUS = "Congratulations in guild chat", deDE = "Glückwunsch im Gildenchat" },
+    UI_GZ_WHISPER = { enUS = "Congratulations by whisper", deDE = "Glückwunsch per Flüstern" },
+    UI_GZ_RANDOM = { enUS = "Use a random variant", deDE = "Zufällige Variante nutzen" },
+    UI_T_GZ_GUILD = {
+        enUS = "Writes your congratulations in guild chat. Can get noisy when several people level up at once.",
+        deDE = "Schreibt deinen Glückwunsch in den Gildenchat. Steigen mehrere gleichzeitig auf, kann das unruhig werden.",
+    },
+    UI_T_GZ_WHISPER = {
+        enUS = "Whispers the member directly. Not everyone likes automatic messages.",
+        deDE = "Flüstert dem Mitglied direkt. Nicht jeder möchte automatische Nachrichten.",
+    },
+    UI_T_GZ_RANDOM_GUILD = {
+        enUS = "Takes a text from your variants instead of always the same one.",
+        deDE = "Nimmt einen Text aus deinen Varianten statt immer denselben.",
+    },
+    UI_T_GZ_RANDOM_WHISPER = { enUS = "Takes a text from your whisper variants.", deDE = "Nimmt einen Text aus deinen Flüster-Varianten." },
+    UI_VENDOR_TITLE = { enUS = "Buying with tokens", deDE = "Tausch gegen Marken" },
+    UI_T_TOKEN = {
+        enUS = "When you right-click something at a vendor that costs a token instead of gold, Emberstone answers the question for you.\nSuch purchases often cannot be refunded. Emberstone never buys anything by itself.",
+        deDE = "Klickst du beim Händler mit rechts etwas an, das eine Marke statt Gold kostet, bestätigt Emberstone die Nachfrage für dich.\nDer Tausch lässt sich oft nicht rückgängig machen. Emberstone kauft nie von selbst.",
+    },
+    UI_VENDOR_ASKS = { enUS = "When the game still asks", deDE = "Wann das Spiel weiter nachfragt" },
+    UI_VENDOR_ASK_1 = { enUS = "The purchase costs more than your limit.", deDE = "Der Kauf kostet mehr als deine Obergrenze." },
+    UI_VENDOR_ASK_2 = { enUS = "The purchase costs several things at once.", deDE = "Der Kauf kostet mehrere Dinge zugleich." },
+    UI_VENDOR_ASK_3 = { enUS = "You drag the item into your bag yourself.", deDE = "Du ziehst den Gegenstand selbst in die Tasche." },
+    UI_VENDOR_ASK_4 = {
+        enUS = "You hold Shift, Ctrl or Alt while clicking OK in the quantity window.",
+        deDE = "Du hältst beim OK im Mengenfenster Umschalt, Strg oder Alt.",
+    },
+    UI_T_AFK_TEST = {
+        enUS = "The example appears in your chat window, nobody else sees it.",
+        deDE = "Das Beispiel erscheint in deinem Chatfenster, sonst sieht es niemand.",
+    },
+    UI_SPARKLE_WHAT = { enUS = "What should sparkle?", deDE = "Was soll glitzern?" },
+    UI_SPARKLE_EXTRAS = { enUS = "Extras", deDE = "Extras" },
+    UI_SPARKLE_COLOR = { enUS = "Glow colour", deDE = "Leuchtfarbe" },
+    UI_T_SP_LOOT = {
+        enUS = "Turns off the outline display for this. Turning it off sometimes only takes full effect after restarting the game.",
+        deDE = "Schaltet dafür die Umriss-Darstellung aus. Ausschalten wirkt manchmal erst nach einem Neustart des Spiels ganz.",
+    },
+    UI_T_SP_HERBS = { enUS = "Bright in range, grey without Herbalism.", deDE = "Hell in Reichweite, grau ohne Kräuterkunde." },
+    UI_T_SP_ORE = { enUS = "Bright in range, grey without Mining.", deDE = "Hell in Reichweite, grau ohne Bergbau." },
+    UI_T_SP_QUESTOBJ = { enUS = "Objects that belong to your active quests.", deDE = "Objekte, die zu deinen aktiven Quests gehören." },
+    UI_T_SP_SKIN = {
+        enUS = "Glow next to your character while a skinnable corpse is selected.",
+        deDE = "Leuchten neben deinem Charakter, solange eine häutbare Leiche ausgewählt ist.",
+    },
+    UI_T_SP_CHEST = {
+        enUS = "Recognised by name, such as \"Battered Chest\".",
+        deDE = "Am Namen erkannt, zum Beispiel „Ramponierte Truhe“.",
+    },
+    UI_T_SP_SOFT = {
+        enUS = "Herbs to chests: always the one object in front of you, off in combat.",
+        deDE = "Kräuter bis Truhen: immer das eine Objekt vor dir, im Kampf aus.",
+    },
+    UI_T_SP_RARE = { enUS = "Such as Black Lotus or gold.", deDE = "Zum Beispiel Schwarzer Lotus oder Gold." },
+    UI_T_SP_SKILLGREY = {
+        enUS = "When your profession skill is not high enough yet.",
+        deDE = "Wenn deine Berufsstufe noch nicht reicht.",
+    },
+    UI_T_SP_FLASH = {
+        enUS = "A short flash as soon as you are close enough.",
+        deDE = "Kurzes Aufleuchten, sobald du nah genug bist.",
+    },
+    UI_T_SP_SOUND = { enUS = "Quiet, at most every 30 seconds per object.", deDE = "Leise, je Objekt höchstens alle 30 Sekunden." },
+    UI_T_SP_GATHERFADE = { enUS = "So the glow does not cover anything.", deDE = "Damit das Leuchten nichts verdeckt." },
 }
 
 local L = setmetatable({}, {

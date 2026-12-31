@@ -6,8 +6,8 @@
 -- nur der Winkel, damit die Position auch bei anderer Minimap-Groesse
 -- stimmt. Eckige Minimaps (z.B. ElvUI) werden beachtet.
 --
--- Linksklick: Optionen, Rechtsklick: Test-Benachrichtigung.
--- Ausblenden: Optionen -> Sonstiges, oder /emberstone minimap.
+-- Linksklick: Emberstone-Fenster (ui/Fenster.lua), Rechtsklick: Test-Meldung.
+-- Ausblenden: Seite "Allgemein" oder /emberstone minimap.
 local ADDON_NAME, Addon = ...
 local L = Addon.L
 
@@ -99,21 +99,6 @@ end
 function Addon:SetMinimapShown(show)
     self:SetSetting("minimapHide", not show)
     self:UpdateMinimapButton()
-end
-
-function Addon:OpenOptions()
-    -- Blizzard fuehrt das Oeffnen des Optionsfensters als eingeschraenkte
-    -- Aktion (C_SettingsUtil.OpenSettingsPanel, "HasRestrictions") - im
-    -- Kampf lieber einen Hinweis zeigen, statt eine Sperre auszuloesen.
-    if InCombatLockdown and InCombatLockdown() then
-        print(L["OPTIONS_IN_COMBAT"])
-        return
-    end
-    if self.OptionsCategory and self.OptionsCategory.ID and Settings and Settings.OpenToCategory then
-        Settings.OpenToCategory(self.OptionsCategory.ID)
-    else
-        print(L["OPTIONS_UNAVAILABLE"])
-    end
 end
 
 -- Addon-Sammelknopf an der Minimap (Retail, "AddonCompartmentFunc" in der .toc)

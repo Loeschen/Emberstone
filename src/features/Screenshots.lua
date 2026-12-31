@@ -110,8 +110,9 @@ function Addon:TakeScreenshot(delay)
         if self:ShouldSkipScreenshot() then return end
 
         ApplyReducedQuality()
-        Screenshot()
-        ScheduleQualityRestore()
+        local ok = self:Try(Screenshot)
+        ScheduleQualityRestore() -- auch nach einem Fehler, sonst bliebe die Qualitaet niedrig
+        if not ok then return end
 
         lastShotAt = Clock()
         self:SetSetting("lastScreenshotTime", time())
@@ -120,6 +121,7 @@ function Addon:TakeScreenshot(delay)
         -- Zaehler erst, wenn das Bild wirklich gemacht wurde
         self:SetSetting("totalScreenshots", (self:GetSetting("totalScreenshots") or 0) + 1)
         self:SetCharacterSetting("totalScreenshots", (self:GetCharacterSetting("totalScreenshots") or 0) + 1)
+        self:RefreshWindow()
     end)
 end
 

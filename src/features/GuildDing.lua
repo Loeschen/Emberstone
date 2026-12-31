@@ -7,17 +7,60 @@
 -- Emberstone integriert, damit die Gilde nur noch ein Addon installieren muss.
 local ADDON_NAME, Addon = ...
 
--- Zerlegt "Name-Realm" in Name und Realm. Als Realm gilt NUR der Teil nach
--- dem LETZTEN Bindestrich, und nur, wenn er keine Leerzeichen enthaelt
--- (Realm-Namen im Roster sind ohne Leerzeichen). So bleiben Forever-Namen
--- wie "Anne-Marie Schmidt" heil; nur "Anne-Marie Schmidt-Realm" verliert
--- den Realm. Grenzfall: ein Name ohne Leerzeichen und ohne Realm, aber mit
--- Bindestrich ("Anne-Marie") ist davon nicht zu unterscheiden - Namen aus
--- dem Roster tragen den Realm aber immer mit.
+-- Realm wie GetNormalizedRealmName: ohne Leerzeichen und Bindestriche, klein
+local function RealmKey(realm)
+    if type(realm) ~= "string" or Addon:IsSecret(realm) then return nil end
+    realm = realm:gsub("[%s%-]", "")
+    if realm == "" then return nil end
+    return Addon:Lower(realm)
+end
+
+-- Eigener Realm und die Menge aller verbundenen Realms (inkl. eigener)
+local function KnownRealms()
+    local own
+    for _, get in ipairs({ GetNormalizedRealmName or false, GetRealmName or false }) do
+        if get and not own then
+            local ok, realm = pcall(get)
+            own = ok and RealmKey(realm) or nil
+        end
+    end
+    local known = {}
+    if own then known[own] = true end
+    if GetAutoCompleteRealms then
+        local ok, list = pcall(GetAutoCompleteRealms)
+        if ok and type(list) == "table" then
+            for _, realm in ipairs(list) do
+                local key = RealmKey(realm)
+                if key then known[key] = true end
+            end
+        end
+    end
+    return own, known
+end
+
+-- Alte Regel bis 1.16: alles nach dem letzten Bindestrich ist der Realm
+local function CutLastPart(name)
+    local base, realm = name:match("^(.+)%-([^%-]+)$")
+    if base and not realm:find("%s") then return base, realm end
+    return name, nil
+end
+
+-- Zerlegt "Name-Realm" in Name und Realm. WoW Forever liefert Rosternamen
+-- OHNE Realm, und Namen duerfen dort selbst einen Bindestrich haben ("Anna
+-- Schmidt-Weber", "Anne-Marie"). Der Teil nach dem letzten Bindestrich gilt
+-- deshalb nur als Realm, wenn
+--   - es der eigene oder ein verbundener Realm ist, oder
+--   - der Client einen eigenen Realm kennt, Namen nicht realmuebergreifend
+--     eindeutig sind und der Name kein Leerzeichen hat (Retail: dort gibt es weder Leerzeichen noch Bindestriche im Namen, ein
+--     fremder Realm in einer uebergreifenden Gilde ist also eindeutig).
+-- Alles andere bleibt Teil des Namens.
 function Addon:SplitRealm(name)
     if not name then return nil end
-    local base, realm = name:match("^(.+)%-([^%-]+)$")
-    if base and not realm:find("%s") then
+    local base, realm = CutLastPart(name)
+    if not realm then return name, nil end
+    local own, known = KnownRealms()
+    local ohneRealm = RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() -- WoW Forever
+    if known[RealmKey(realm) or ""] or (own and not ohneRealm and not name:find("%s")) then
         return base, realm
     end
     return name, nil
@@ -67,10 +110,10 @@ end
 -- sonst aus wie "Anna Schmidt" mit Realm "Weber".
 function Addon:NameMatches(stored, fullName)
     if type(stored) ~= "string" or type(fullName) ~= "string" then return false end
-    stored = self:Trim(stored):lower()
+    stored = self:Lower(self:Trim(stored))
     fullName = self:Trim(fullName)
     if stored == "" then return false end
-    return stored == fullName:lower() or stored == self:NormalizeName(fullName):lower()
+    return stored == self:Lower(fullName) or stored == self:Lower(self:NormalizeName(fullName))
 end
 
 function Addon:FindIgnoreIndex(name)
@@ -126,6 +169,7 @@ function Addon:AddDingLogEntry(name, level)
     while #log > MAX_LOG_ENTRIES do
         table.remove(log, 1)
     end
+    self:RefreshWindow()
 end
 
 local function FormatLogTime(t)
@@ -133,6 +177,9 @@ local function FormatLogTime(t)
 end
 
 local function PrintLogEntry(entry)
+    -- Ein kaputter alter Eintrag soll nicht die ganze Liste abbrechen
+    if type(entry) ~= "table" or type(entry.name) ~= "string" or type(entry.level) ~= "number"
+        or type(entry.time) ~= "number" then return end
     print(string.format(Addon.L["LOG_ENTRY_LINE"], entry.name, entry.level, FormatLogTime(entry.time)))
 end
 
@@ -152,7 +199,7 @@ function Addon:HandleLogCommand(rest)
         end
         local found = false
         for _, entry in ipairs(log) do
-            if entry.level == levelNum then
+            if type(entry) == "table" and entry.level == levelNum then
                 found = true
                 PrintLogEntry(entry)
             end
@@ -170,8 +217,10 @@ function Addon:HandleLogCommand(rest)
         -- abgeschnitten ("Anna Schmidt-Weber" soll nicht "Anna Schmidt" finden).
         local function Collect(target)
             local hits = {}
+            target = self:Lower(target)
             for _, entry in ipairs(log) do
-                if type(entry.name) == "string" and entry.name:lower() == target:lower() then
+                if type(entry) == "table" and type(entry.name) == "string"
+                    and self:Lower(entry.name) == target then
                     table.insert(hits, entry)
                 end
             end
@@ -179,6 +228,8 @@ function Addon:HandleLogCommand(rest)
         end
         local hits = Collect(arg)
         if #hits == 0 then hits = Collect(self:NormalizeName(arg)) end
+        -- Bis 1.16 standen Doppelnamen gekuerzt im Protokoll
+        if #hits == 0 then hits = Collect((CutLastPart(arg))) end
         local found = #hits > 0
         for _, entry in ipairs(hits) do
             PrintLogEntry(entry)
@@ -239,7 +290,7 @@ function Addon:HandleIgnoreCommand(rest)
         end
         print(Addon.L["IGNORE_LIST_HEADER"])
         for _, entry in ipairs(list) do
-            print("  - " .. entry)
+            print("  - " .. tostring(entry))
         end
     else
         print(Addon.L["IGNORE_HELP"])
@@ -257,18 +308,12 @@ function Addon:RequestGuildRosterUpdate()
     end
 end
 
--- Bildschirmmeldung: zuerst die aktuelle API (RaidWarningUtil.AddMessage).
--- RaidNotice_AddMessage gibt es seit 12.x nur noch als "Deprecated"-Huelle,
--- die nur mit der CVar loadDeprecationFallbacks geladen wird und mit der
--- naechsten Erweiterung wegfallen soll - deshalb nur noch als Rueckfall.
-local function SafeRaidNotice(text, r, g, b)
-    local color = { r = r, g = g, b = b }
-    if RaidWarningUtil and RaidWarningUtil.AddMessage then
-        if pcall(RaidWarningUtil.AddMessage, text, color) then return end
-    end
-    if RaidNotice_AddMessage and RaidWarningFrame then
-        pcall(RaidNotice_AddMessage, RaidWarningFrame, text, color)
-    end
+-- Bildschirmmeldung: seit v1.19 eine kleine Meldung in Emberstones eigenem
+-- Aussehen (ui/Meldung.lua), vorher Blizzards Schlachtzugswarnung. Das Level
+-- ist orange hervorgehoben.
+local function ShowDing(kopf, name, level)
+    Addon:ShowToast(Addon.L[kopf],
+        string.format(Addon.L["GUILD_DING_SCREEN"], name, Addon.Stil.Hex("hell") .. level .. "|r"))
 end
 
 -- Baut einen anklickbaren Spielernamen fuers Chat-Fenster: der Standard-
@@ -277,8 +322,7 @@ end
 -- Freund hinzufuegen, ...) - Blizzards Standard-Chatfenster erkennt und
 -- verarbeitet |Hplayer:...|h automatisch, dafuer ist kein zusaetzlicher
 -- Klick-Handler noetig. Betrifft NUR die Chat-Zeile - die Bildschirm-
--- Meldung (RaidWarningFrame) unterstuetzt grundsaetzlich keine Hyperlinks
--- und bleibt bewusst reiner Text.
+-- Meldung faengt keine Mausklicks ab und bleibt bewusst reiner Text.
 local function PlayerLink(name)
     return string.format("|cFFFFD100|Hplayer:%s|h[%s]|h|r", name, Addon:DisplayName(name))
 end
@@ -355,7 +399,7 @@ end
 
 -- Speichert einen eigenen Nachrichtentext, NACHDEM er erfolgreich gegen
 -- die erwarteten Platzhalter getestet wurde. Rueckgabe true/false, damit
--- Aufrufer (Slash-Befehl, StaticPopup) bei Bedarf eine Fehlermeldung zeigen
+-- Aufrufer (Slash-Befehl, Eingabefenster) bei Bedarf eine Fehlermeldung zeigen
 -- koennen.
 function Addon:SetGZTemplate(kind, text)
     if not GZ_TEMPLATE_SENTINELS[kind] then return false end
@@ -476,86 +520,72 @@ function Addon:HandleGZPoolCommand(kind, rest)
 end
 
 -- ============================================================
--- Eigener Nachrichtentext ueber ein natives StaticPopup-Eingabefeld -
--- dieselbe, seit jeher stabile Blizzard-API wie beim Twink-Zuweisungs-
--- bzw. Export/Import-Dialog in Grindkeep (siehe dortiges Comm.lua/UI.lua),
--- bewusst NICHT die neuere, in Forever noch ungetestete Settings-API.
+-- Eigener Nachrichtentext: eigenes kleines Eingabefenster, einzeilig.
 --
--- WICHTIG (Live-Fund 21.09.2026): Auf diesem Client heisst das Eingabefeld
--- des Popups "EditBox" (grosses E, GameDialog.xml-Region), NICHT "editBox"
--- wie beim aelteren, klassischen StaticPopup - self.editBox war schlicht
--- nil und liess "attempt to index field 'editBox' (a nil value)" werfen.
--- GetPopupEditBox() unten deckt beide Schreibweisen ab, falls ein anderer
--- Client (z.B. normales Retail) doch noch die alte Feldbezeichnung nutzt.
+-- WICHTIG: Bis 1.16 war das ein StaticPopup. Beim Druecken von Escape geht
+-- Blizzards Code aber erst die offenen StaticPopups durch und bricht danach
+-- Zauber ab (SpellStopCasting, geschuetzt). Liest er dabei Eintraege eines
+-- Addons, gilt der Rest als "verunreinigt", und das Spiel sperrt die Aktion
+-- ("... wurde blockiert"). Bei der Kopfgeldliste ist genau das passiert.
+-- Deshalb bitte keine StaticPopups mehr benutzen.
 -- ============================================================
-local function GetPopupEditBox(popup)
-    return popup.EditBox or popup.editBox
+local gzTextEditor
+
+-- Dunkles Feld hinter einem Eingabefeld
+local function Feld(parent)
+    return Addon.Stil.Flaeche(CreateFrame("Frame", nil, parent, "BackdropTemplate"), "feld")
 end
 
-StaticPopupDialogs["EMBERSTONE_GZMSG_GUILD"] = {
-    text = Addon.L["GZMSG_EDIT_GUILD_TITLE"],
-    button1 = OKAY,
-    button2 = CANCEL,
-    hasEditBox = true,
-    editBoxWidth = 350,
-    OnShow = function(self)
-        local editBox = GetPopupEditBox(self)
-        editBox:SetMaxLetters(0)
-        editBox:SetText(Addon:GetGZTemplate("guild"))
-        editBox:HighlightText()
-        editBox:SetFocus()
-    end,
-    -- true zurueckgeben laesst das Fenster offen, wenn der Text ungueltig ist
-    OnAccept = function(self)
-        if not Addon:SetGZTemplate("guild", GetPopupEditBox(self):GetText()) then return true end
-    end,
-    EditBoxOnEnterPressed = function(self)
-        local parent = self:GetParent()
-        Addon:SetGZTemplate("guild", GetPopupEditBox(parent):GetText())
-        parent:Hide()
-    end,
-    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    preferredIndex = 3,
-}
+-- Speichern und Abbrechen unten rechts, in beiden Fenstern gleich
+local function UntereKnoepfe(frame, speichern)
+    local ab = Addon.Stil.Knopf(frame, Addon.L["GZPOOL_EDITOR_CANCEL"], function() frame:Hide() end)
+    ab:SetPoint("BOTTOMRIGHT", -14, 13)
+    local ok = Addon.Stil.Knopf(frame, Addon.L["GZPOOL_EDITOR_SAVE"], speichern, true)
+    ok:SetPoint("RIGHT", ab, "LEFT", -7, 0)
+    return ok, ab
+end
 
-StaticPopupDialogs["EMBERSTONE_GZMSG_WHISPER"] = {
-    text = Addon.L["GZMSG_EDIT_WHISPER_TITLE"],
-    button1 = OKAY,
-    button2 = CANCEL,
-    hasEditBox = true,
-    editBoxWidth = 350,
-    OnShow = function(self)
-        local editBox = GetPopupEditBox(self)
-        editBox:SetMaxLetters(0)
-        editBox:SetText(Addon:GetGZTemplate("whisper"))
-        editBox:HighlightText()
-        editBox:SetFocus()
-    end,
-    -- true zurueckgeben laesst das Fenster offen, wenn der Text ungueltig ist
-    OnAccept = function(self)
-        if not Addon:SetGZTemplate("whisper", GetPopupEditBox(self):GetText()) then return true end
-    end,
-    EditBoxOnEnterPressed = function(self)
-        local parent = self:GetParent()
-        Addon:SetGZTemplate("whisper", GetPopupEditBox(parent):GetText())
-        parent:Hide()
-    end,
-    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    preferredIndex = 3,
-}
+local function BuildGZTextEditor()
+    if gzTextEditor then return gzTextEditor end
+
+    local frame = Addon.Stil.KleinesFenster("EmberstoneGZTextEditor", 470, 136)
+    frame:SetPoint("TOP", 0, -135) -- dort sitzen auch Blizzards Dialoge
+
+    local feld = Feld(frame)
+    feld:SetPoint("TOPLEFT", 14, -60)
+    feld:SetPoint("RIGHT", -14, 0)
+    feld:SetHeight(28)
+    local editBox = CreateFrame("EditBox", nil, feld)
+    editBox:SetPoint("TOPLEFT", 8, -2)
+    editBox:SetPoint("BOTTOMRIGHT", -8, 2)
+    editBox:SetFontObject(ChatFontNormal)
+    editBox:SetMultiLine(false)
+    editBox:SetAutoFocus(false)
+    editBox:SetMaxLetters(0)
+    frame.editBox = editBox
+
+    -- Ist der Text ungueltig, bleibt das Fenster offen, damit nichts verloren geht
+    local function Save()
+        if Addon:SetGZTemplate(frame.kind, editBox:GetText()) then frame:Hide() end
+    end
+    editBox:SetScript("OnEnterPressed", Save)
+    editBox:SetScript("OnEscapePressed", function() frame:Hide() end)
+    frame.okButton, frame.cancelButton = UntereKnoepfe(frame, Save)
+
+    gzTextEditor = frame
+    return frame
+end
 
 function Addon:ShowGZMessageDialog(kind)
-    if kind == "guild" then
-        StaticPopup_Show("EMBERSTONE_GZMSG_GUILD")
-    elseif kind == "whisper" then
-        StaticPopup_Show("EMBERSTONE_GZMSG_WHISPER")
-    end
+    if kind ~= "guild" and kind ~= "whisper" then return end
+    local frame = BuildGZTextEditor()
+    frame.kind = kind
+    frame.title:SetText(Addon.L[kind == "guild" and "GZMSG_EDIT_GUILD_TITLE" or "GZMSG_EDIT_WHISPER_TITLE"])
+    frame.hint:SetText(Addon.L[kind == "guild" and "GZMSG_EDIT_GUILD_HINT" or "GZMSG_EDIT_WHISPER_HINT"])
+    frame.editBox:SetText(self:GetGZTemplate(kind))
+    frame:Show()
+    frame.editBox:HighlightText()
+    frame.editBox:SetFocus()
 end
 
 -- Aufgerufen von Commands.lua bei "/emberstone gzmsg ...". Ohne Text
@@ -624,93 +654,53 @@ end
 -- einmal eintragen kann". StaticPopup-Eingabefelder sind einzeilig, das
 -- reicht dafuer nicht.
 --
--- WICHTIG (Ehrlichkeit, kein Rätselraten): Dies ist bewusst NICHT ueber
--- die neuere Settings-Listen-API gebaut, sondern mit den einfachsten,
--- seit ueber 15 Jahren unveraenderten UI-Bausteinen (CreateFrame,
--- "UIPanelButtonTemplate", EditBox:SetMultiLine, "UIPanelScrollFrameTemplate").
--- Genau DAS ist der Unterschied zu den vorher entfernten toten Buttons:
--- CreateSettingsButtonInitializer ist ein neuer, offenbar auf WoW Forever
--- kaputter Baustein der Settings-Listen-API - ein ganz normaler
--- CreateFrame("Button", ..., "UIPanelButtonTemplate") ist etwas komplett
--- anderes und in praktisch jedem WoW-Interface seit Jahren im Einsatz.
--- Trotzdem gilt wie ueberall in diesem Projekt: nicht ungetestet als
--- "sicher funktionierend" behaupten - bitte einmal live ausprobieren.
+-- Gebaut aus einfachen Rahmen und einem EditBox:SetMultiLine, nicht ueber die
+-- Settings-Listen-API: CreateSettingsButtonInitializer zeigt auf WoW Forever
+-- nichts an.
 -- ============================================================
 local gzPoolEditor
 
 local function BuildGZPoolEditor()
     if gzPoolEditor then return gzPoolEditor end
 
-    local frame = CreateFrame("Frame", "EmberstoneGZPoolEditor", UIParent, "BackdropTemplate")
-    frame:SetSize(440, 380)
+    local BREITE, HOEHE = 470, 380
+    local frame = Addon.Stil.KleinesFenster("EmberstoneGZPoolEditor", BREITE, HOEHE)
     frame:SetPoint("CENTER")
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    frame:SetClampedToScreen(true)
-    if frame.SetBackdrop then
-        frame:SetBackdrop({
-            bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
-            edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
-            tile = true, tileSize = 32, edgeSize = 32,
-            insets = { left = 11, right = 12, top = 12, bottom = 11 },
-        })
-    end
-    frame:Hide()
-    tinsert(UISpecialFrames, "EmberstoneGZPoolEditor") -- schliessbar per Escape
 
-    frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    frame.title:SetPoint("TOP", 0, -16)
+    local feld = Feld(frame)
+    feld:SetPoint("BOTTOMRIGHT", -14, 46)
+    frame.feld = feld
+    local roll = Addon.Stil.Rollen(feld)
+    roll:SetPoint("TOPLEFT", 8, -7)
+    roll:SetPoint("BOTTOMRIGHT", -12, 7)
 
-    frame.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    frame.hint:SetPoint("TOP", frame.title, "BOTTOM", 0, -10)
-    frame.hint:SetWidth(380)
-    frame.hint:SetJustifyH("CENTER")
-    frame.hint:SetText(Addon.L["GZPOOL_EDITOR_HINT"])
-
-    local scrollFrame = CreateFrame("ScrollFrame", "EmberstoneGZPoolEditorScroll", frame, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", 20, -84)
-    scrollFrame:SetPoint("BOTTOMRIGHT", -36, 56)
-
-    local scrollBg = CreateFrame("Frame", nil, scrollFrame, "BackdropTemplate")
-    scrollBg:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", -4, 4)
-    scrollBg:SetPoint("BOTTOMRIGHT", scrollFrame, "BOTTOMRIGHT", 4, -4)
-    if scrollBg.SetBackdrop then
-        scrollBg:SetBackdrop({
-            bgFile = "Interface/Tooltips/UI-Tooltip-Background",
-            edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
-            edgeSize = 12,
-            insets = { left = 3, right = 3, top = 3, bottom = 3 },
-        })
-        scrollBg:SetBackdropColor(0, 0, 0, 0.3)
-    end
-
-    local editBox = CreateFrame("EditBox", nil, scrollFrame)
+    local editBox = CreateFrame("EditBox", nil, roll)
     editBox:SetMultiLine(true)
     editBox:SetFontObject(ChatFontNormal)
-    editBox:SetWidth(370)
+    editBox:SetWidth(BREITE - 28 - 20)
     editBox:SetAutoFocus(false)
+    editBox:SetMaxLetters(0)
     editBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    scrollFrame:SetScrollChild(editBox)
+    roll:SetzeInhalt(editBox)
     frame.editBox = editBox
+    -- Beim Tippen und Bewegen bleibt die Schreibmarke im Bild. y zaehlt von
+    -- oben nach unten negativ.
+    editBox:SetScript("OnCursorChanged", function(_, _, y, _, hoehe)
+        if Addon:IsSecret(y) or type(y) ~= "number" then return end
+        roll:ZeigeStelle(-y, -y + (tonumber(hoehe) or 14))
+    end)
+    editBox:SetScript("OnTextChanged", function() roll:Passe() end)
+    -- Auch ein Klick unter die letzte Zeile soll zum Schreiben fuehren
+    feld:EnableMouse(true)
+    feld:SetScript("OnMouseDown", function() editBox:SetFocus() end)
 
-    local cancelButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    cancelButton:SetSize(110, 22)
-    cancelButton:SetPoint("BOTTOMRIGHT", -20, 16)
-    cancelButton:SetText(Addon.L["GZPOOL_EDITOR_CANCEL"])
-    cancelButton:SetScript("OnClick", function() frame:Hide() end)
-    frame.cancelButton = cancelButton
+    -- Der Hinweis darf mehrere Zeilen haben, das Textfeld beginnt darunter
+    function frame:Passe()
+        feld:SetPoint("TOPLEFT", 14, -38 - math.ceil(tonumber(self.hint:GetStringHeight()) or 12) - 8)
+        roll:Rolle(0)
+    end
 
-    local saveButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    saveButton:SetSize(110, 22)
-    saveButton:SetPoint("RIGHT", cancelButton, "LEFT", -8, 0)
-    saveButton:SetText(Addon.L["GZPOOL_EDITOR_SAVE"])
-    frame.saveButton = saveButton
-    saveButton:SetScript("OnClick", function()
+    frame.saveButton, frame.cancelButton = UntereKnoepfe(frame, function()
         local opts = frame.opts
         if not opts then frame:Hide() return end
         local text = editBox:GetText() or ""
@@ -740,6 +730,7 @@ local function BuildGZPoolEditor()
         -- sie deshalb komplett ersetzt, sonst waere Loeschen wirkungslos.
         opts.save(lines)
         print(Addon.L["GZMSG_SAVED"])
+        Addon:RefreshWindow()
         frame:Hide()
     end)
 
@@ -759,6 +750,7 @@ function Addon:ShowTextListEditor(opts)
     frame.editBox:SetText(table.concat(opts.lines or {}, "\n"))
     frame.editBox:SetCursorPosition(0)
     frame:Show()
+    frame:Passe()
     frame.editBox:SetFocus()
 end
 
@@ -766,7 +758,7 @@ function Addon:ShowGZPoolEditor(kind)
     if kind ~= "guild" and kind ~= "whisper" then return end
     self:ShowTextListEditor({
         title = kind == "guild" and Addon.L["GZPOOL_EDITOR_TITLE_GUILD"] or Addon.L["GZPOOL_EDITOR_TITLE_WHISPER"],
-        hint = Addon.L["GZPOOL_EDITOR_HINT"],
+        hint = Addon.L[kind == "guild" and "GZPOOL_EDITOR_HINT_GUILD" or "GZPOOL_EDITOR_HINT_WHISPER"],
         lines = self:GetGZPool(kind),
         validate = function(line) return ValidateGZTemplate(kind, line) end,
         badLinesMessage = function(bad)
@@ -806,21 +798,13 @@ local function SendChat(msg, channel, target)
     return (pcall(send, msg, channel, nil, target))
 end
 
-local function InLockdown()
-    if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown then
-        local ok, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
-        return ok and locked == true
-    end
-    return false
-end
-
 local function ProcessQueue()
     if sendBusy then return end
     local item = sendQueue[1]
     if not item then return end
     sendBusy = true
 
-    if InLockdown() then
+    if Addon:InChatLockdown() then
         -- Hoechstens zwei Minuten warten, danach ist der Glueckwunsch ohnehin
         -- nicht mehr passend.
         if GetTime() - item.queuedAt > 120 then
@@ -831,6 +815,9 @@ local function ProcessQueue()
     end
 
     table.remove(sendQueue, 1)
+    -- Den naechsten Durchlauf zuerst planen: Geht beim Senden etwas schief,
+    -- kommt nur diese eine Nachricht nicht an, nicht alle weiteren.
+    C_Timer.After(SEND_GAP, function() sendBusy = false; ProcessQueue() end)
     if item.check == nil or item.check() then
         if not SendChat(item.msg, item.channel, item.target) then
             print(Addon.L["GUILD_DING_GZ_SEND_FAILED"])
@@ -838,7 +825,6 @@ local function ProcessQueue()
             item.onSent()
         end
     end
-    C_Timer.After(SEND_GAP, function() sendBusy = false; ProcessQueue() end)
 end
 
 local function Enqueue(item)
@@ -956,8 +942,11 @@ function Addon:CheckGuildDings()
     if not guildKey then return end
 
     EmberstoneCommon.guildLevelsByGuild = EmberstoneCommon.guildLevelsByGuild or {}
-    EmberstoneCommon.guildLevelsByGuild[guildKey] = EmberstoneCommon.guildLevelsByGuild[guildKey] or {}
     local levels = EmberstoneCommon.guildLevelsByGuild[guildKey]
+    if type(levels) ~= "table" then
+        levels = {}
+        EmberstoneCommon.guildLevelsByGuild[guildKey] = levels
+    end
     local legacy = EmberstoneCommon.guildLevels -- alter Speicher (Name ohne Realm) nur als Startwert
     local myGUID = UnitGUID and UnitGUID("player")
 
@@ -969,6 +958,7 @@ function Addon:CheckGuildDings()
             local key = MemberKey(name, guid)
             local known = levels[key]
             if known == nil and legacy then known = legacy[self:NormalizeName(name)] end
+            if type(known) ~= "number" then known = nil end -- kaputter alter Eintrag
 
             local isSelf = (myGUID and guid and guid == myGUID)
                 or (not guid and self:NormalizeName(name) == self:NormalizeName(UnitName("player")))
@@ -981,7 +971,7 @@ function Addon:CheckGuildDings()
                         print(string.format(Addon.L["GUILD_DING_CHAT"], PlayerLink(name), level))
                     end
                     if self:GetSetting("guildDingScreen") then
-                        SafeRaidNotice(string.format(Addon.L["GUILD_DING_SCREEN"], self:DisplayName(name), level), 1, 0.82, 0.0)
+                        ShowDing("TOAST_DING", self:DisplayName(name), level)
                     end
                     self:SendAutoGZ(name, level, key, level - known)
                     self:AddDingLogEntry(name, level)
@@ -995,7 +985,7 @@ end
 function Addon:TestGuildDing()
     local name = UnitName("player") or Addon.L["GENERIC_YOU"]
     print(string.format(Addon.L["GUILD_DING_TEST_CHAT"], PlayerLink(name)))
-    SafeRaidNotice(string.format(Addon.L["GUILD_DING_TEST_SCREEN"], name), 1, 0.82, 0.0)
+    ShowDing("TOAST_TEST", name, 0)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -1017,7 +1007,7 @@ end
 -- vermutlich ohnehin teilweise ins Leere gelaufen.
 --
 -- Deshalb jetzt: Standardwert auf 15 Sekunden angehoben, ueber den Slider
--- "Abfrage-Haeufigkeit" im Optionsfenster frei einstellbar (5-60s), und der
+-- "Abfrage-Haeufigkeit" im Emberstone-Fenster frei einstellbar (5-60s), und der
 -- Ticker startet gar nicht erst, wenn "guildDingEnabled" deaktiviert ist.
 ----------------------------------------------------------------------------------------------
 

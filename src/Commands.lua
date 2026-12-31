@@ -8,6 +8,7 @@ function Addon:SetupSlash()
     SLASH_EMBERSTONE2 = "/ding"
     SlashCmdList["EMBERSTONE"] = function(msg)
         self:HandleSlash(msg)
+        self:RefreshWindow() -- ist das Fenster offen, zeigt es gleich den neuen Stand
     end
 end
 

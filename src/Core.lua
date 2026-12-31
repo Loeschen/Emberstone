@@ -18,13 +18,16 @@ function Addon:ADDON_LOADED(name)
 end
 
 function Addon:OnInitialize()
-    if not EmberstoneCommon then
+    if type(EmberstoneCommon) ~= "table" then
         EmberstoneCommon = {}
     end
 
-    if not EmberstoneCharacter then
+    if type(EmberstoneCharacter) ~= "table" then
         EmberstoneCharacter = {}
     end
+
+    -- Jeder Schritt unten laeuft fuer sich geschuetzt (Addon:Try): Scheitert
+    -- einer, bleiben die anderen heil, vor allem Optionen und Slash-Befehle.
 
     -- 1) ZUERST die Daten aus den alten/zusammengelegten Vorgaenger-Addons
     -- uebernehmen, BEVOR irgendwelche Standardwerte gesetzt werden. Das ist
@@ -33,8 +36,9 @@ function Addon:OnInitialize()
     -- gesetzt, faende die Migration nie ein leeres Feld vor und wuerde real
     -- nie etwas uebernehmen (das war ein Fehler in der Vorversion).
     if self.MigrateLegacyData then
-        self:MigrateLegacyData()
+        self:Try(self.MigrateLegacyData, self)
     end
+    self:Try(self.RepairSavedData, self)
 
     -- 2) Defaults fuer alles anwenden, was auch nach der Migration noch leer ist
     -- (also fuer wirklich neue Installationen, oder neu dazugekommene Optionen)
@@ -81,30 +85,30 @@ function Addon:OnInitialize()
     -- (siehe GuildDing.lua:StartGuildPolling). Wird die Funktion komplett
     -- deaktiviert, laeuft gar kein Ticker mehr, statt nur die Benachrichtigung
     -- stumm zu unterdruecken.
-    self:StartGuildPolling()
+    self:Try(self.StartGuildPolling, self)
 
     -- Eigener AFK-Spruch (standardmaessig aus, siehe features/AfkText.lua)
     if self.InitAfkText then
-        pcall(self.InitAfkText, self)
+        self:Try(self.InitAfkText, self)
+    end
+
+    -- Tausch gegen Marken beim Haendler (standardmaessig aus, siehe features/Vendor.lua)
+    if self.InitTokenConfirm then
+        self:Try(self.InitTokenConfirm, self)
     end
 
     -- 6) Settings-Panel registrieren
     if self.RegisterOptions then
-        self:RegisterOptions()
+        self:Try(self.RegisterOptions, self)
     end
 
     -- 7) Slash-Befehle einrichten
     if self.SetupSlash then
-        self:SetupSlash()
+        self:Try(self.SetupSlash, self)
     end
 
-    -- 8) Minimap-Symbol (ausblendbar unter Optionen -> Sonstiges)
-    -- Ein Fehler hier soll den Start nicht abbrechen, aber auch nicht still
-    -- verschwinden - er geht an den normalen Fehler-Handler (BugSack & Co.).
+    -- 8) Minimap-Symbol (ausblendbar auf der Seite "Allgemein")
     if self.UpdateMinimapButton then
-        local ok, err = pcall(self.UpdateMinimapButton, self)
-        if not ok and geterrorhandler then
-            geterrorhandler()(err)
-        end
+        self:Try(self.UpdateMinimapButton, self)
     end
 end

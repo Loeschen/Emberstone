@@ -24,7 +24,10 @@ end
 
 -- Rar-Mob-/Weltboss-Kill-Erkennung (siehe features/RareKill.lua fuer die
 -- Begruendung, warum das ueber UNIT_HEALTH statt ueber das Kampf-Logbuch laeuft)
+-- UNIT_HEALTH kommt im Kampf viele Male pro Sekunde: sind beide Haken aus (ab
+-- Werk), ist hier sofort Schluss.
 function Addon:UNIT_HEALTH(unit)
+    if not (self:GetSetting("enableRareKillShots") or self:GetSetting("enableWorldBossKillShots")) then return end
     self:CheckRareOrWorldBossKill(unit)
 end
 

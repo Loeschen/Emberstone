@@ -16,10 +16,12 @@
 --   2. Kurz danach wird der Spruch gesetzt (Chat-Typ "AFK").
 --   3. Da /afk den Status je nach Client umschaltet, wird nach 1,5 s
 --      geprueft, ob man noch AFK ist - wenn nicht, einmal erneut setzen.
---   4. Die Zwischenmeldungen ("AFK: AFK", "nicht mehr AFK") werden im
---      eigenen Chatfenster ausgeblendet; sichtbar bleibt nur die mit dem
---      Spruch. Klappt das Setzen nicht, erscheint die Originalzeile doch
---      noch, samt kurzem Hinweis - es geht also nichts still verloren.
+--   4. Seit 1.16 werden die Zwischenmeldungen ("AFK: AFK", "nicht mehr
+--      AFK") NICHT mehr ausgeblendet. Der dafuer noetige Chat-Filter
+--      (ChatFrame_AddMessageEventFilter) verseucht im aktuellen Client den
+--      Blizzard-Chat ("tainted by Emberstone", Fehler in FloatingChatFrame
+--      und bei anderen Addons). Man sieht also kurz die Standardmeldung und
+--      direkt danach die mit dem Spruch.
 --
 -- Rein kosmetisch: es wird nichts am Spielen automatisiert, man bleibt AFK,
 -- bis man sich selbst bewegt. Standardmaessig AUS.
@@ -64,7 +66,7 @@ function Addon:InitAfkText()
     if self:GetSetting("afkTextEnabled") == nil then
         self:SetSetting("afkTextEnabled", false)
     end
-    self:InstallAfkChatFilter()
+    -- Seit 1.16 kein Chat-Filter mehr (siehe oben, Punkt 4)
 end
 
 function Addon:GetAfkPool()
@@ -79,10 +81,13 @@ end
 -- ------------------------------------------------------------
 -- Systemmeldungen erkennen (Blizzards eigene, uebersetzte Texte)
 -- ------------------------------------------------------------
--- "Ihr seid jetzt AFK: %s" -> Lua-Muster mit einer Fangstelle
+-- "Ihr seid jetzt AFK: %s" -> Lua-Muster mit einer Fangstelle. Je nach
+-- Sprache schreibt Blizzard den Platzhalter auch nummeriert ("%1$s").
 local function PatternFromFormat(fmt)
-    if type(fmt) ~= "string" or not fmt:find("%%s") then return nil end
-    local p = fmt:gsub("%%s", "\1")
+    if type(fmt) ~= "string" then return nil end
+    local p, count = fmt:gsub("%%%d*%$?s", "\1")
+    if count ~= 1 then return nil end
+    p = p:gsub("%%%%", "%%")
     p = p:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
     p = p:gsub("\1", "(.+)")
     return "^" .. p .. "$"
@@ -102,6 +107,7 @@ end
 
 local function IsDefaultAfkText(text)
     if not text then return false end
+    if text == _G.DEFAULT_AFK_MESSAGE then return true end -- auch mit Punkt am Ende
     text = text:gsub("%.$", "")
     return text == "AFK" or text == _G.DEFAULT_AFK_MESSAGE or text == "Away from Keyboard"
         or text == "Abwesend"
@@ -126,7 +132,7 @@ local function IsClearedMessage(msg)
 end
 
 local function InLockdown()
-    return C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() or false
+    return Addon:InChatLockdown()
 end
 
 -- ------------------------------------------------------------
@@ -137,7 +143,6 @@ local state = {
     attempts = 0,
     confirmed = false,   -- Meldung mit unserem Spruch ist angekommen
     suppressUntil = 0,   -- bis dahin Zwischenmeldungen ausblenden
-    original = nil,      -- Originalzeile, falls wir sie doch zeigen muessen
 }
 
 local function Now() return GetTime and GetTime() or 0 end
@@ -161,10 +166,6 @@ end
 local ApplyAfk -- Vorwaertsdeklaration
 
 local function GiveUp()
-    -- Nicht geklappt: die ausgeblendete Originalzeile doch noch zeigen
-    if state.original then
-        print("|cffffff00" .. state.original .. "|r")
-    end
     print(Addon.L["AFK_FAILED"])
     state.text = nil
     state.suppressUntil = 0
@@ -173,16 +174,15 @@ end
 local function Verify()
     if not state.text then return end
     local isAfk = UnitIsAFK and UnitIsAFK("player")
-    if state.confirmed and isAfk then
-        state.text = nil -- fertig
+    -- Bestaetigt: fertig, auch wenn man inzwischen schon wieder da ist (sonst
+    -- haette Emberstone einen gleich noch einmal AFK gesetzt). Geheimer Wert
+    -- (gesperrter Chat): nicht pruefbar, also still aufhoeren.
+    if state.confirmed or Addon:IsSecret(isAfk) then
+        state.text = nil
         return
     end
-    if not isAfk and state.attempts < 2 then
-        -- Der erste Befehl hat nur ausgeschaltet: noch einmal setzen
-        ApplyAfk()
-        return
-    end
-    if isAfk and not state.confirmed and state.attempts < 2 then
+    if state.attempts < 2 then
+        -- Der erste Befehl hat evtl. nur ausgeschaltet: noch einmal setzen
         ApplyAfk()
         return
     end
@@ -215,7 +215,6 @@ function Addon:CHAT_MSG_SYSTEM(msg)
         state.text = self:PickAfkSaying()
         state.attempts = 0
         state.confirmed = false
-        state.original = msg
         state.suppressUntil = Now() + SUPPRESS_WINDOW
         if C_Timer and C_Timer.After then
             C_Timer.After(APPLY_DELAY, ApplyAfk)
@@ -241,8 +240,11 @@ local function AfkChatFilter(_, _, msg)
     return false
 end
 
+-- Seit 1.16 nicht mehr aufgerufen: ein Filter auf CHAT_MSG_SYSTEM verseucht
+-- im aktuellen Client den Blizzard-Chat. Bleibt nur zur Erklaerung stehen.
 local filterInstalled = false
 function Addon:InstallAfkChatFilter()
+    do return end
     if filterInstalled then return end
     local add = _G.ChatFrame_AddMessageEventFilter
         or (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter)

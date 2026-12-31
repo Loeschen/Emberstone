@@ -35,13 +35,23 @@
 -- kennt. Der Wert des Spielers wird vorher gespeichert und beim Ausschalten
 -- wiederhergestellt (Teil 2: sobald alle drei Schalter aus sind).
 --
+-- v1.14 (Ideen aus NodeSight Sparkles, Code komplett selbst geschrieben):
+--   * Seltene Vorkommen (Schwarzer Lotus, Silber, Gold, Echtsilber,
+--     Dunkeleisen, reiches Thorium) bekommen zusaetzlich einen goldenen Schein.
+--   * Grau auch, wenn die Berufsstufe fuer dieses Kraut/Erz noch zu niedrig
+--     ist (eigene Tabelle NODES mit den Mindeststufen, Erkennung am Namen).
+--   * Kurzer Lichtblitz, sobald ein Objekt in Reichweite kommt (schwach ->
+--     hell), auf Wunsch mit leisem Ton.
+--   * Truhen als eigene Art (Erkennung am Namen, eigener Schalter).
+--   * Waehrend man sammelt (Zauber/Kanal laeuft), blendet das Leuchten aus.
+--
 -- Vertraeglichkeit: Ist eines der Addons aus CONFLICT_ADDONS geladen, schaltet
 -- Emberstone hier nichts ein und fasst keine CVar an, damit sich die Addons
 -- nicht gegenseitig die Einstellungen verstellen.
 local ADDON_NAME, Addon = ...
 local L = Addon.L
 
-local CONFLICT_ADDONS = { "ForeverLootSparkles", "Lueur" }
+local CONFLICT_ADDONS = { "ForeverLootSparkles", "Lueur", "NodeSightSparkles", "NodeSight" }
 
 local LOOT_CVARS = {
     { name = "outlineModeShowLootEffectWhenDisabled", value = "1" },
@@ -55,6 +65,11 @@ local SOFT_CVARS = {
     { name = "softTargetInteract", value = "3" },       -- Enum.SoftTargetEnableFlags.Any
     { name = "SoftTargetIconGameObject", value = "1" }, -- Plakette auch fuer Objekte
     { name = "SoftTargetIconInteract", value = "1" },
+    -- v1.15: Objekte auch seitlich und etwas weiter weg auswaehlen, damit das
+    -- Glitzern nicht nur erscheint, wenn man direkt auf das Kraut schaut.
+    -- Arc: 0 = 45 Grad, 1 = 90 Grad, 2 = 180 Grad (alles vor dem Charakter).
+    { name = "SoftTargetInteractArc", value = "2" },
+    { name = "SoftTargetInteractRange", value = "15" },
     -- Variante B: Blizzards schwebendes Symbol ausblenden (Blizzard_NamePlates.lua
     -- zeigt es nur bei einer Groesse > 0). Ob die Plakette dann bleibt, an der
     -- unser Glitzern haengt, ist nicht dokumentiert - siehe Rueckfall C unten.
@@ -76,7 +91,8 @@ local GROUPS = {
         cvars = SOFT_CVARS,
         wanted = function()
             return (Addon:GetSetting("sparkleHerbs") or Addon:GetSetting("sparkleOre")
-                or Addon:GetSetting("sparkleQuestObjects") or Addon:GetSetting("sparkleSkinning")) and true or false
+                or Addon:GetSetting("sparkleQuestObjects") or Addon:GetSetting("sparkleSkinning")
+                or Addon:GetSetting("sparkleChests")) and true or false
         end,
     },
 }
@@ -247,7 +263,9 @@ end
 local function IsSoftTarget(unit)
     if not (UnitIsUnit and unit) then return false end
     local ok, same = pcall(UnitIsUnit, unit, UNIT)
-    return ok and same == true
+    -- In Instanzen ist die Antwort ein geheimer Wert, schon "same == true"
+    -- waere dann ein Lua-Fehler, und zwar bei jeder Namensplakette.
+    return ok and not Addon:IsSecret(same) and same == true
 end
 
 -- Sucht die Plaketten-Einheit des Soft-Target-Objekts. Rueckgabe: unit oder nil
@@ -315,6 +333,97 @@ local function HasProfession(skillLine)
     return false
 end
 
+-- Aktuelle Stufe in einem Hauptberuf (nil = Beruf fehlt oder unbekannt)
+local function ProfessionRank(skillLine)
+    if not (GetProfessions and GetProfessionInfo) then return nil end
+    local ok, p1, p2 = pcall(GetProfessions)
+    if not ok then return nil end
+    for _, index in pairs({ p1, p2 }) do
+        local okInfo, _, _, rank, _, _, _, line = pcall(GetProfessionInfo, index)
+        if okInfo and line == skillLine and type(rank) == "number" then return rank end
+    end
+    return nil
+end
+
+-- v1.14: Kraeuter und Erze mit Mindeststufe (Classic-Werte) und "selten".
+-- Erkannt wird am Objektnamen (klein geschrieben, Teilwort), deutsch und
+-- englisch. Reihenfolge zaehlt: Laengere/genauere Namen zuerst
+-- (Dunkeleisenablagerung vor Eisenablagerung, reiche vor kleiner Thoriumader).
+-- Unbekannte Namen: keine Stufenpruefung, kein seltener Schein.
+local NODES = {
+    -- Erze
+    { "dunkeleisenablagerung", "dark iron deposit", 230, true, "ore" },
+    { "reiche thoriumader", "rich thorium vein", 275, true, "ore" },
+    { "kleine thoriumader", "small thorium vein", 245, false, "ore" },
+    { "echtsilberablagerung", "truesilver deposit", 230, true, "ore" },
+    { "mithrilablagerung", "mithril deposit", 175, false, "ore" },
+    { "goldader", "gold vein", 155, true, "ore" },
+    { "eisenablagerung", "iron deposit", 125, false, "ore" },
+    { "silberader", "silver vein", 75, true, "ore" },
+    { "zinnader", "tin vein", 65, false, "ore" },
+    { "kupferader", "copper vein", 1, false, "ore" },
+    -- Kraeuter
+    { "schwarzer lotus", "black lotus", 300, true, "herb" },
+    { "eiskappe", "icecap", 290, false, "herb" },
+    { "pestblüte", "plaguebloom", 285, false, "herb" },
+    { "bergsilbersalbei", "mountain silversage", 280, false, "herb" },
+    { "traumblatt", "dreamfoil", 270, false, "herb" },
+    { "goldener sansam", "golden sansam", 260, false, "herb" },
+    { "gromsblut", "gromsblood", 250, false, "herb" },
+    { "geisterpilz", "ghost mushroom", 245, false, "herb" },
+    { "blindkraut", "blindweed", 235, false, "herb" },
+    { "sonnengras", "sungrass", 230, false, "herb" },
+    { "arthas' tränen", "arthas' tears", 220, false, "herb" },
+    { "lila lotus", "purple lotus", 210, false, "herb" },
+    { "feuerblüte", "firebloom", 205, false, "herb" },
+    { "winterbiss", "wintersbite", 195, false, "herb" },
+    { "khadgars schnurrbart", "khadgar's whisker", 185, false, "herb" },
+    { "golddorn", "goldthorn", 170, false, "herb" },
+    { "blassblatt", "fadeleaf", 160, false, "herb" },
+    { "lebenswurz", "liferoot", 150, false, "herb" },
+    { "königsblut", "kingsblood", 125, false, "herb" },
+    { "grabmoos", "grave moss", 120, false, "herb" },
+    { "wildstahlblume", "wild steelbloom", 115, false, "herb" },
+    { "beulengras", "bruiseweed", 100, false, "herb" },
+    { "würgetang", "stranglekelp", 85, false, "herb" },
+    { "wilddornrose", "briarthorn", 70, false, "herb" },
+    { "maguskönigskraut", "mageroyal", 50, false, "herb" },
+    { "erdwurzel", "earthroot", 15, false, "herb" },
+    { "silberblatt", "silverleaf", 1, false, "herb" },
+    { "friedensblume", "peacebloom", 1, false, "herb" },
+}
+Addon._sparkleNodes = NODES -- nur fuer Tests
+-- Truhen (eigene Art, am Namen erkannt)
+local CHEST_WORDS = { "truhe", "chest", "strongbox", "schatzkiste" }
+
+local function ObjectName(unit)
+    if not (UnitName and unit) then return nil end
+    local ok, name = pcall(UnitName, unit)
+    if not ok or type(name) ~= "string" or (issecretvalue and issecretvalue(name)) then return nil end
+    return name
+end
+
+-- Rueckgabe: Eintrag aus NODES oder nil
+function Addon:SparkleNodeInfo(name)
+    if type(name) ~= "string" then return nil end
+    local s = name:lower()
+    for _, n in ipairs(NODES) do
+        if s:find(n[1], 1, true) or s:find(n[2], 1, true) then
+            return { skill = n[3], rare = n[4], kind = n[5] }
+        end
+    end
+    return nil
+end
+
+local function IsChestName(name)
+    if type(name) ~= "string" then return false end
+    local s = name:lower()
+    for _, w in ipairs(CHEST_WORDS) do
+        if s:find(w, 1, true) then return true end
+    end
+    return false
+end
+
 -- Art eines Objekts anhand des Cursor-Symbols (z.B. auf Forever
 -- "Cursor Crosshair_GatherHerbs_64") bzw. der Quest-Zuordnung.
 -- Rueckgabe: kind ("herb"|"ore"|"quest"|"skin"|nil), unable, cursor
@@ -336,6 +445,7 @@ local function KindOf(unit)
         local ok, related = pcall(C_QuestLog.UnitIsRelatedToActiveQuest, unit)
         if ok and related == true then kind = "quest" end
     end
+    if not kind and IsChestName(ObjectName(unit)) then kind = "chest" end -- v1.14
     return kind, unable, cursor
 end
 
@@ -352,11 +462,24 @@ function Addon:ClassifySoftInteract()
     if info.kind == "skin" then info.kind = nil end -- Kuerschnern nur ueber SkinHint
     if info.kind == "herb" then info.noSkill = not HasProfession(SKILL_HERBALISM) end
     if info.kind == "ore" then info.noSkill = not HasProfession(SKILL_MINING) end
+    -- v1.14: Name, Mindeststufe und "selten"
+    info.name = ObjectName(unit)
+    if info.kind == "herb" or info.kind == "ore" then
+        local node = self:SparkleNodeInfo(info.name)
+        if node then
+            info.rare = node.rare
+            info.needSkill = node.skill
+            if not info.noSkill then
+                info.skill = ProfessionRank(info.kind == "herb" and SKILL_HERBALISM or SKILL_MINING)
+                info.tooLow = info.skill ~= nil and info.skill < node.skill
+            end
+        end
+    end
     return info
 end
 
 local KIND_SETTING = { herb = "sparkleHerbs", ore = "sparkleOre", quest = "sparkleQuestObjects",
-    skin = "sparkleSkinning" }
+    skin = "sparkleSkinning", chest = "sparkleChests" }
 
 -- Haeutbare Leiche, unabhaengig von einer Plakette (die Leichen nicht haben).
 -- Rueckgabe: { guid, dead, cursor, unable, noSkill, isSkin }
@@ -394,6 +517,7 @@ function Addon:GetSparkleLook(info)
     if not info or not info.kind then return nil end
     if not self:GetSetting(KIND_SETTING[info.kind]) then return nil end
     if info.noSkill then return LOOKS.grey end
+    if info.tooLow and self:GetSetting("sparkleSkillGrey") then return LOOKS.grey end -- v1.14
     return info.unable and LOOKS.dim or LOOKS.bright
 end
 
@@ -474,23 +598,99 @@ local function NewGlowTextures(parent)
 end
 Addon.NewSparkleTextures = NewGlowTextures
 
+-- v1.14: Seltener Schein (gold, gross, langsam), Lichtblitz beim Erreichen
+-- der Reichweite und Ausblenden waehrend des Sammelns.
+local RARE_COLOR = { 1.0, 0.82, 0.2 }
+local RARE_SIZE = 230
+local BURST_TIME = 0.45     -- Sekunden
+local FADE_WHILE_GATHERING = 0.2
+local SOUND_SAME_AGAIN = 30 -- gleiches Objekt fruehestens nach so vielen Sekunden wieder
+local SOUND_GAP = 2         -- zwei Toene nie dichter hintereinander
+
+local function PlayerIsGathering()
+    local cast = UnitCastingInfo or CastingInfo
+    local channel = UnitChannelInfo or ChannelInfo
+    if cast then
+        local ok, name = pcall(cast, "player")
+        if ok and name then return true end
+    end
+    if channel then
+        local ok, name = pcall(channel, "player")
+        if ok and name then return true end
+    end
+    return false
+end
+Addon._sparkleIsGathering = PlayerIsGathering -- nur fuer Tests
+
+function Addon:DrawSparkleExtras(f, elapsed)
+    -- Ausblenden beim Sammeln: weich zum Ziel hin
+    local target = (self:GetSetting("sparkleGatherFade") and PlayerIsGathering()) and FADE_WHILE_GATHERING or 1
+    local step = math.min(1, (elapsed or 0) * 6)
+    local fade = (type(f.fadeLevel) == "number" and f.fadeLevel or 1)
+    fade = fade + (target - fade) * step
+    f.fadeLevel = fade
+    local look = type(f.look) == "table" and f.look or nil
+    if look and fade < 0.999 then
+        look = { name = look.name, strength = look.strength * fade, scale = look.scale, grey = look.grey }
+    end
+    if look then Addon:DrawSparkle(f.main, f.halo, look, f.elapsed, f) end
+    -- Seltener Schein
+    if f.rare then
+        if f.rareOn == true and look then
+            local w = math.sin(f.elapsed * 1.3)
+            local size = RARE_SIZE * look.scale * (1 + 0.08 * w)
+            f.rare:SetSize(size, size)
+            f.rare:ClearAllPoints()
+            f.rare:SetPoint("CENTER", f.main, "CENTER", 0, 0)
+            f.rare:SetAlpha((look.grey and 0.35 or 0.7) * fade * (0.8 + 0.2 * w))
+            f.rare:Show()
+        else
+            f.rare:Hide()
+        end
+    end
+    -- Lichtblitz
+    if f.burst then
+        local at = type(f.burstAt) == "number" and f.burstAt or nil
+        local u = at and (f.elapsed - at) / BURST_TIME
+        if u and look and u >= 0 and u < 1 then
+            local size = 110 * (1 + 1.4 * u)
+            f.burst:SetSize(size, size)
+            f.burst:ClearAllPoints()
+            f.burst:SetPoint("CENTER", f.main, "CENTER", 0, 0)
+            f.burst:SetAlpha((1 - u) * fade)
+            f.burst:Show()
+        else
+            if u and u >= 1 then f.burstAt = false end
+            f.burst:Hide()
+        end
+    end
+end
+
 local function BuildGlitter()
     if glitter or not UIParent then return glitter end
     local f = CreateFrame("Frame", nil, UIParent)
     f:SetSize(8, 8)
     f:SetFrameStrata("BACKGROUND")
+    f.rare = f:CreateTexture(nil, "BACKGROUND")
+    f.rare:SetTexture(AssetPath("glow.tga"))
+    f.rare:SetBlendMode("ADD")
+    f.rare:SetVertexColor(RARE_COLOR[1], RARE_COLOR[2], RARE_COLOR[3])
+    f.rare:Hide()
     f.main, f.halo = NewGlowTextures(f)
+    f.burst = f:CreateTexture(nil, "OVERLAY")
+    f.burst:SetTexture(AssetPath("sparkle_glow.tga"))
+    f.burst:SetBlendMode("ADD")
+    f.burst:Hide()
     f.elapsed, f.sinceCheck = 0, 0
     f.look, f.style = nil, nil -- werden beim ersten Anzeigen gesetzt (inkl. Farbe)
+    f.fadeLevel, f.burstAt, f.rareOn, f.lastKey, f.lastLook = 1, false, false, false, false
     f:Hide()
     -- Pulsieren; ausserdem regelmaessig neu einordnen (Reichweite aendert
     -- sich beim Laufen, ohne dass sich das Ziel aendert).
     f:SetScript("OnUpdate", function(self, elapsed)
         self.elapsed = self.elapsed + elapsed
         self.sinceCheck = self.sinceCheck + elapsed
-        if self.look then
-            Addon:DrawSparkle(self.main, self.halo, self.look, self.elapsed, self)
-        end
+        Addon:DrawSparkleExtras(self, elapsed)
         if self.sinceCheck >= RECHECK then
             self.sinceCheck = 0
             UpdateGlitter()
@@ -507,9 +707,35 @@ local function SoftPlate(unit)
     return nil
 end
 
+local soundHeard, soundLast = {}, -1000
+
+local function ObjectKey(unit)
+    if not (UnitGUID and unit) then return nil end
+    local ok, guid = pcall(UnitGUID, unit)
+    if ok and type(guid) == "string" and not (issecretvalue and issecretvalue(guid)) then return guid end
+    return nil
+end
+
+-- Uebergang schwach -> hell beim selben Objekt: Lichtblitz, evtl. Ton
+local function NoteReach(f, info, look)
+    local key = ObjectKey(info.unit) or info.unit
+    local reached = f.lastKey == key and f.lastLook == "dim" and look.name == "bright"
+    f.lastKey, f.lastLook = key, look.name
+    if not reached then return end
+    if Addon:GetSetting("sparkleReachFlash") then f.burstAt = f.elapsed end
+    if Addon:GetSetting("sparkleSound") and PlaySound then
+        local now = GetTime and GetTime() or 0
+        if now - soundLast >= SOUND_GAP and (not soundHeard[key] or now - soundHeard[key] >= SOUND_SAME_AGAIN) then
+            soundLast, soundHeard[key] = now, now
+            local kit = SOUNDKIT and (SOUNDKIT.MAP_PING or SOUNDKIT.IG_MINIMAP_ZOOM_IN)
+            if kit then pcall(PlaySound, kit, "SFX") end
+        end
+    end
+end
+
 UpdateGlitter = function()
     local function hide()
-        if glitter then glitter:Hide() end
+        if glitter then glitter:Hide(); glitter.lastKey, glitter.lastLook = false, false end
     end
     if not GROUPS.soft.wanted() or Addon:GetSparkleConflict() or InCombat() then return hide() end
 
@@ -525,10 +751,12 @@ UpdateGlitter = function()
     f:ClearAllPoints()
     f:SetPoint("CENTER", plate, "BOTTOM", 0, 0)
     local style = Addon:GetSparkleStyle()
+    NoteReach(f, info, look)
+    f.rareOn = info.rare and Addon:GetSetting("sparkleRareGlow") and true or false
     if f.look ~= look or f.style ~= style then
         f.look, f.style = look, style
         Addon:ApplySparkleColors(f.main, f.halo, style, look)
-        Addon:DrawSparkle(f.main, f.halo, look, f.elapsed, f)
+        Addon:DrawSparkleExtras(f, 0)
     end
     f:Show()
 end
@@ -540,7 +768,7 @@ function Addon:SetSparkleStyle(id)
     self:SetSetting("sparkleStyle", style.id)
     UpdateGlitter()
     UpdateSkinHint()
-    if self.SparklePanel and self.SparklePanel.Sync then self.SparklePanel.Sync() end
+    self:RefreshWindow()
     return style
 end
 
@@ -835,6 +1063,9 @@ function Addon:HandleSparkleCommand(rest)
             OnOff(self:GetSetting("sparkleQuestObjects")), OnOff(self:GetSetting("sparkleSkinning")),
             tostring(CVarGet("softTargetInteract")),
             tostring(CVarGet("SoftTargetIconGameObject")), tostring(InCombat())))
+        print(string.format(L["SPARKLE_DEBUG_NODE"], tostring(info.name), tostring(info.rare == true),
+            tostring(info.needSkill), tostring(info.skill), tostring(info.tooLow == true),
+            OnOff(self:GetSetting("sparkleChests"))))
         local corpse = self:GetSoftCorpseInfo()
         print(string.format(L["SPARKLE_DEBUG_SOFT"],
             tostring(corpse.guid), tostring(corpse.dead), tostring(corpse.cursor),
@@ -863,6 +1094,6 @@ function Addon:HandleSparkleCommand(rest)
     print(string.format(L["SPARKLE_STATUS"],
         OnOff(self:GetSetting("sparkleQuestLoot")), OnOff(self:GetSetting("sparkleHerbs")),
         OnOff(self:GetSetting("sparkleOre")), OnOff(self:GetSetting("sparkleQuestObjects")),
-        OnOff(self:GetSetting("sparkleSkinning"))))
+        OnOff(self:GetSetting("sparkleSkinning")), OnOff(self:GetSetting("sparkleChests"))))
     if conflict then print(string.format(L["SPARKLE_CONFLICT"], conflict)) end
 end
